@@ -2,18 +2,26 @@ const express = require("express");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { XMLParser, XMLBuilder } = require("fast-xml-parser");
-const { randomUUID, randomBytes, scryptSync, timingSafeEqual } = require("node:crypto");
+const {
+  randomUUID,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} = require("node:crypto");
 
 const app = express();
 const port = 3000;
 const dataFile = path.join(__dirname, "data", "database.xml");
 const imagesDirectory = path.join(__dirname, "public", "images");
-const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@_",
+});
 const builder = new XMLBuilder({
   ignoreAttributes: false,
   attributeNamePrefix: "@_",
   format: true,
-  suppressEmptyNode: true
+  suppressEmptyNode: true,
 });
 const sessions = new Map();
 
@@ -24,12 +32,12 @@ app.use(express.static(path.join(__dirname, "public")));
 const resourceConfig = {
   conciertos: {
     singular: "concierto",
-    required: ["nombre", "artista", "fecha"]
+    required: ["nombre", "artista", "fecha"],
   },
   compras: {
     singular: "compra",
-    required: ["conciertoId", "tipoBoleto", "cantidad"]
-  }
+    required: ["conciertoId", "tipoBoleto", "cantidad"],
+  },
 };
 
 async function readDatabase() {
@@ -37,20 +45,26 @@ async function readDatabase() {
   let migratedPurchases = false;
   database.eventos ||= {};
   database.eventos.usuarios ||= {};
-  database.eventos.usuarios.usuario = asArray(database.eventos.usuarios.usuario);
-  if (!database.eventos.usuarios.usuario.some((user) => user.username === "admin")) {
+  database.eventos.usuarios.usuario = asArray(
+    database.eventos.usuarios.usuario,
+  );
+  if (
+    !database.eventos.usuarios.usuario.some((user) => user.username === "admin")
+  ) {
     database.eventos.usuarios.usuario.push({
       "@_id": randomUUID(),
       username: "admin",
       password: hashPassword("admin"),
-      rol: "admin"
+      rol: "admin",
     });
     migratedPurchases = true;
   }
   const users = usersOf(database);
   for (const purchase of collection(database, "compras")) {
     if (!purchase.usuarioId && purchase.usuario) {
-      const legacyUser = users.find((user) => user.username === purchase.usuario);
+      const legacyUser = users.find(
+        (user) => user.username === purchase.usuario,
+      );
       if (legacyUser) {
         purchase.usuarioId = itemId(legacyUser);
         delete purchase.usuario;
@@ -92,43 +106,81 @@ function userById(database, id) {
 }
 
 function sessionUserDetails(database, sessionUser) {
-  return userById(database, sessionUser.id) || userDetails(database, sessionUser.username);
+  return (
+    userById(database, sessionUser.id) ||
+    userDetails(database, sessionUser.username)
+  );
 }
 
 function isAdult(day, month, year) {
   const birthDate = new Date(Number(year), Number(month) - 1, Number(day));
   if (
-    !Number.isInteger(Number(day))
-    || !Number.isInteger(Number(month))
-    || !Number.isInteger(Number(year))
-    || birthDate.getFullYear() !== Number(year)
-    || birthDate.getMonth() !== Number(month) - 1
-    || birthDate.getDate() !== Number(day)
-  ) return false;
+    !Number.isInteger(Number(day)) ||
+    !Number.isInteger(Number(month)) ||
+    !Number.isInteger(Number(year)) ||
+    birthDate.getFullYear() !== Number(year) ||
+    birthDate.getMonth() !== Number(month) - 1 ||
+    birthDate.getDate() !== Number(day)
+  )
+    return false;
   const today = new Date();
   let age = today.getFullYear() - birthDate.getFullYear();
-  const birthdayPassed = today.getMonth() > birthDate.getMonth()
-    || (today.getMonth() === birthDate.getMonth() && today.getDate() >= birthDate.getDate());
+  const birthdayPassed =
+    today.getMonth() > birthDate.getMonth() ||
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() >= birthDate.getDate());
   if (!birthdayPassed) age -= 1;
   return age >= 18;
 }
 
 function validateUserDetails(data) {
-  const required = ["nombre", "apellidoPaterno", "apellidoMaterno", "genero", "correo", "telefono", "diaNacimiento", "mesNacimiento", "anioNacimiento"];
-  if (required.some((field) => !String(data[field] || "").trim())) return "Todos los datos personales son obligatorios.";
-  const namePattern = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+(?:[ '-][A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$/;
-  if (["nombre", "apellidoPaterno", "apellidoMaterno"].some((field) => !namePattern.test(String(data[field]).trim()))) {
+  const required = [
+    "nombre",
+    "apellidoPaterno",
+    "apellidoMaterno",
+    "genero",
+    "correo",
+    "telefono",
+    "diaNacimiento",
+    "mesNacimiento",
+    "anioNacimiento",
+  ];
+  if (required.some((field) => !String(data[field] || "").trim()))
+    return "Todos los datos personales son obligatorios.";
+  const namePattern =
+    /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+(?:[ '-][A-Za-zÁÉÍÓÚáéíóúÑñÜü]+)*$/;
+  if (
+    ["nombre", "apellidoPaterno", "apellidoMaterno"].some(
+      (field) => !namePattern.test(String(data[field]).trim()),
+    )
+  ) {
     return "Los nombres solo pueden contener letras, espacios, apóstrofes o guiones.";
   }
-  if (["nombre", "apellidoPaterno", "apellidoMaterno"].some((field) => String(data[field]).trim().length < 2 || String(data[field]).trim().length > 50)) {
+  if (
+    ["nombre", "apellidoPaterno", "apellidoMaterno"].some(
+      (field) =>
+        String(data[field]).trim().length < 2 ||
+        String(data[field]).trim().length > 50,
+    )
+  ) {
     return "Los nombres deben tener entre 2 y 50 caracteres.";
   }
-  if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(String(data.correo).trim()) || String(data.correo).length > 120) {
+  if (
+    !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(String(data.correo).trim()) ||
+    String(data.correo).length > 120
+  ) {
     return "El correo electrónico no es válido.";
   }
-  if (!/^\d{10}$/.test(String(data.telefono).trim())) return "El teléfono debe contener exactamente 10 dígitos.";
-  if (!["Hombre", "Mujer", "Personalizado", "Prefiero no decirlo"].includes(data.genero)) return "Selecciona un género válido.";
-  if (!isAdult(data.diaNacimiento, data.mesNacimiento, data.anioNacimiento)) return "Debes tener al menos 18 años y una fecha válida.";
+  if (!/^\d{10}$/.test(String(data.telefono).trim()))
+    return "El teléfono debe contener exactamente 10 dígitos.";
+  if (
+    !["Hombre", "Mujer", "Personalizado", "Prefiero no decirlo"].includes(
+      data.genero,
+    )
+  )
+    return "Selecciona un género válido.";
+  if (!isAdult(data.diaNacimiento, data.mesNacimiento, data.anioNacimiento))
+    return "Debes tener al menos 18 años y una fecha válida.";
   return null;
 }
 
@@ -142,14 +194,19 @@ function validatePasswordConfirmation(data, required = false) {
   const password = String(data.password || "");
   const confirmation = String(data.confirmPassword || "");
   if (required && !password) return "La contraseña es obligatoria.";
-  if (password && (password.length < 4 || password.length > 128)) return "La contraseña debe tener entre 4 y 128 caracteres.";
-  if (password && password !== confirmation) return "Las contraseñas no coinciden.";
+  if (password && (password.length < 4 || password.length > 128))
+    return "La contraseña debe tener entre 4 y 128 caracteres.";
+  if (password && password !== confirmation)
+    return "Las contraseñas no coinciden.";
   return null;
 }
 
 function currentUser(req) {
-  const token = (req.headers.cookie || "").split(";").map((part) => part.trim())
-    .find((part) => part.startsWith("sonora_session="))?.split("=")[1];
+  const token = (req.headers.cookie || "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("sonora_session="))
+    ?.split("=")[1];
   return token ? sessions.get(token) : null;
 }
 
@@ -165,7 +222,9 @@ function requireAuth(req, res) {
 function requireRole(req, res, role) {
   const user = requireAuth(req, res);
   if (user && user.rol !== role) {
-    res.status(403).json({ error: "No tienes permisos para realizar esta acción." });
+    res
+      .status(403)
+      .json({ error: "No tienes permisos para realizar esta acción." });
     return null;
   }
   return user;
@@ -196,21 +255,24 @@ function publicPurchase(database, purchase) {
   return {
     ...publicItem(purchase),
     nombreComprador: user
-      ? [user.nombre, user.apellidoPaterno, user.apellidoMaterno].filter(Boolean).join(" ") || user.username
+      ? [user.nombre, user.apellidoPaterno, user.apellidoMaterno]
+          .filter(Boolean)
+          .join(" ") || user.username
       : purchase.nombreComprador || "Usuario no disponible",
     correo: user?.correo || purchase.correo || "",
-    telefono: user?.telefono || purchase.telefono || ""
+    telefono: user?.telefono || purchase.telefono || "",
   };
 }
 
 async function writeDatabase(database) {
-  const xml = builder.build(database)
+  const xml = builder
+    .build(database)
     .replace(/^<\?xml[^>]*>\s*/i, "")
     .replace(/^<\?xml-stylesheet[^>]*>\s*/i, "");
   await fs.writeFile(
     dataFile,
     `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/views/database.xsl"?>\n${xml}`,
-    "utf8"
+    "utf8",
   );
 }
 
@@ -224,18 +286,26 @@ function collection(database, resource) {
 }
 
 function userOwnsPurchase(purchase, user) {
-  return user?.rol === "admin"
-    || purchase.usuarioId === user?.id
-    || purchase.usuario === user?.username;
+  return (
+    user?.rol === "admin" ||
+    purchase.usuarioId === user?.id ||
+    purchase.usuario === user?.username
+  );
 }
 
 function purchasesFor(database, concertId) {
-  return collection(database, "compras").filter((purchase) => purchase.conciertoId === concertId);
+  return collection(database, "compras").filter(
+    (purchase) => purchase.conciertoId === concertId,
+  );
 }
 
 function soldByTicket(database, concertId, ticketType, ignoredPurchaseId) {
   return purchasesFor(database, concertId)
-    .filter((purchase) => itemId(purchase) !== ignoredPurchaseId && purchase.tipoBoleto === ticketType)
+    .filter(
+      (purchase) =>
+        itemId(purchase) !== ignoredPurchaseId &&
+        purchase.tipoBoleto === ticketType,
+    )
     .reduce((total, purchase) => total + Number(purchase.cantidad), 0);
 }
 
@@ -247,22 +317,26 @@ function eventHasPassed(concert) {
 
 function removeUserPurchases(database, user) {
   const purchases = collection(database, "compras");
-  const userPurchases = purchases.filter((purchase) => (
-    purchase.usuarioId === itemId(user) || purchase.usuario === user.username
-  ));
+  const userPurchases = purchases.filter(
+    (purchase) =>
+      purchase.usuarioId === itemId(user) || purchase.usuario === user.username,
+  );
   for (const purchase of userPurchases) {
-    const concert = collection(database, "conciertos")
-      .find((item) => itemId(item) === purchase.conciertoId);
-    const ticket = concert && ticketsOf(concert)
-      .find((item) => item.tipo === purchase.tipoBoleto);
+    const concert = collection(database, "conciertos").find(
+      (item) => itemId(item) === purchase.conciertoId,
+    );
+    const ticket =
+      concert &&
+      ticketsOf(concert).find((item) => item.tipo === purchase.tipoBoleto);
     if (ticket && !eventHasPassed(concert)) {
-      ticket.disponibles = Number(ticket.disponibles) + Number(purchase.cantidad);
+      ticket.disponibles =
+        Number(ticket.disponibles) + Number(purchase.cantidad);
     }
   }
   saveCollection(
     database,
     "compras",
-    purchases.filter((purchase) => !userPurchases.includes(purchase))
+    purchases.filter((purchase) => !userPurchases.includes(purchase)),
   );
   saveCollection(database, "conciertos", collection(database, "conciertos"));
 }
@@ -280,27 +354,52 @@ function validateItem(resource, item, database) {
   if (resource === "conciertos") {
     for (const field of ["nombre", "artista", "lugar"]) {
       const value = String(item[field] || "").trim();
-      if (value.length < 2 || value.length > 120) return `El campo "${field}" debe tener entre 2 y 120 caracteres.`;
+      if (value.length < 2 || value.length > 120)
+        return `El campo "${field}" debe tener entre 2 y 120 caracteres.`;
     }
-    if (item.descripcion && String(item.descripcion).length > 1000) return "La descripción no puede superar 1000 caracteres.";
+    if (item.descripcion && String(item.descripcion).length > 1000)
+      return "La descripción no puede superar 1000 caracteres.";
     if (!item.lugar || (!item.proximamente && !item.hora)) {
       return item.proximamente
         ? "Los eventos próximos necesitan lugar."
         : "Los eventos actuales necesitan lugar y hora.";
     }
-    if (!item.proximamente && Number.isNaN(Date.parse(`${item.fecha}T${item.hora}`))) return "La fecha u hora no es válida.";
+    if (
+      !item.proximamente &&
+      Number.isNaN(Date.parse(`${item.fecha}T${item.hora}`))
+    )
+      return "La fecha u hora no es válida.";
     const tickets = asArray(item.boletos?.boleto || item.boletos);
     if (!tickets.length) return "Agrega al menos un tipo de boleto.";
-    if (new Set(tickets.map((ticket) => String(ticket.tipo).trim().toLowerCase())).size !== tickets.length) {
+    if (
+      new Set(tickets.map((ticket) => String(ticket.tipo).trim().toLowerCase()))
+        .size !== tickets.length
+    ) {
       return "No puedes repetir el tipo de boleto.";
     }
-    if (tickets.some((ticket) => !ticket.tipo || String(ticket.tipo).trim().length > 50 || !Number.isFinite(Number(ticket.precio)) || Number(ticket.precio) < 0 || Number(ticket.precio) > 10000000 || !Number.isInteger(Number(ticket.disponibles)) || Number(ticket.disponibles) < 0 || Number(ticket.disponibles) > 1000000)) {
+    if (
+      tickets.some(
+        (ticket) =>
+          !ticket.tipo ||
+          String(ticket.tipo).trim().length > 50 ||
+          !Number.isFinite(Number(ticket.precio)) ||
+          Number(ticket.precio) < 0 ||
+          Number(ticket.precio) > 10000000 ||
+          !Number.isInteger(Number(ticket.disponibles)) ||
+          Number(ticket.disponibles) < 0 ||
+          Number(ticket.disponibles) > 1000000,
+      )
+    ) {
       return "Cada boleto necesita tipo, precio válido y lugares disponibles.";
     }
     const concertId = item.id || item["@_id"];
     const existingTickets = new Set(tickets.map((ticket) => ticket.tipo));
     if (concertId) {
-      const soldTypes = new Set(purchasesFor(database, concertId).map((purchase) => purchase.tipoBoleto));
+      const soldTypes = new Set(
+        purchasesFor(database, concertId).map(
+          (purchase) => purchase.tipoBoleto,
+        ),
+      );
       for (const soldType of soldTypes) {
         if (!existingTickets.has(soldType)) {
           return `No puedes eliminar el boleto ${soldType} porque ya tiene ventas.`;
@@ -308,29 +407,42 @@ function validateItem(resource, item, database) {
       }
     }
     for (const ticket of tickets) {
-      if (concertId && Number(ticket.disponibles) < soldByTicket(database, concertId, ticket.tipo)) {
+      if (
+        concertId &&
+        Number(ticket.disponibles) <
+          soldByTicket(database, concertId, ticket.tipo)
+      ) {
         return `El boleto ${ticket.tipo} no puede tener menos lugares que los ya vendidos.`;
       }
     }
   }
 
   if (resource === "compras") {
-    const concert = collection(database, "conciertos").find((concertItem) => itemId(concertItem) === item.conciertoId);
+    const concert = collection(database, "conciertos").find(
+      (concertItem) => itemId(concertItem) === item.conciertoId,
+    );
     if (!concert) return "El concierto seleccionado no existe.";
-    if (eventHasPassed(concert)) return "No se pueden comprar boletos para un evento terminado.";
+    if (eventHasPassed(concert))
+      return "No se pueden comprar boletos para un evento terminado.";
     const quantity = Number(item.cantidad);
-    if (!Number.isInteger(quantity) || quantity <= 0) return "La cantidad debe ser un entero positivo.";
-    const ticket = ticketsOf(concert).find((ticketItem) => ticketItem.tipo === item.tipoBoleto);
+    if (!Number.isInteger(quantity) || quantity <= 0)
+      return "La cantidad debe ser un entero positivo.";
+    const ticket = ticketsOf(concert).find(
+      (ticketItem) => ticketItem.tipo === item.tipoBoleto,
+    );
     if (!ticket) return "El tipo de boleto seleccionado no existe.";
     const purchaseId = item.id || item["@_id"];
     const currentPurchase = purchaseId
-      ? collection(database, "compras").find((purchase) => itemId(purchase) === purchaseId)
+      ? collection(database, "compras").find(
+          (purchase) => itemId(purchase) === purchaseId,
+        )
       : null;
-    const returnedByEdit = currentPurchase
-      && currentPurchase.conciertoId === item.conciertoId
-      && currentPurchase.tipoBoleto === item.tipoBoleto
-      ? Number(currentPurchase.cantidad)
-      : 0;
+    const returnedByEdit =
+      currentPurchase &&
+      currentPurchase.conciertoId === item.conciertoId &&
+      currentPurchase.tipoBoleto === item.tipoBoleto
+        ? Number(currentPurchase.cantidad)
+        : 0;
     const available = Number(ticket.disponibles) + returnedByEdit;
     if (quantity > available) return "No hay suficientes boletos disponibles.";
   }
@@ -345,11 +457,16 @@ function saveCollection(database, resource, items) {
 
 async function saveUploadedImage(imageData) {
   if (!imageData) return "";
-  const match = String(imageData).match(/^data:(image\/(?:jpeg|png|gif|webp));base64,([A-Za-z0-9+/=]+)$/);
+  const match = String(imageData).match(
+    /^data:(image\/(?:jpeg|png|gif|webp));base64,([A-Za-z0-9+/=]+)$/,
+  );
   if (!match) throw new Error("La imagen debe ser JPG, PNG, GIF o WEBP.");
   const extension = match[1].split("/")[1].replace("jpeg", "jpg");
   const fileName = `${randomUUID()}.${extension}`;
-  await fs.writeFile(path.join(imagesDirectory, fileName), Buffer.from(match[2], "base64"));
+  await fs.writeFile(
+    path.join(imagesDirectory, fileName),
+    Buffer.from(match[2], "base64"),
+  );
   return `/images/${fileName}`;
 }
 
@@ -357,22 +474,28 @@ app.get("/catalogo", async (req, res, next) => {
   try {
     const user = currentUser(req);
     if (!user) return res.redirect("/login.html?returnTo=%2Fcatalogo");
-    if (user.rol !== "admin") return res.status(403).send("No tienes permisos para ver este catálogo.");
+    if (user.rol !== "admin")
+      return res.status(403).send("No tienes permisos para ver este catálogo.");
     const database = await readDatabase();
-    const purchases = collection(database, "compras").filter((purchase) => userOwnsPurchase(purchase, user));
+    const purchases = collection(database, "compras").filter((purchase) =>
+      userOwnsPurchase(purchase, user),
+    );
     database.eventos.compras = {
       compra: purchases.map((purchase) => {
         const visiblePurchase = publicPurchase(database, purchase);
         delete visiblePurchase.id;
         return { "@_id": itemId(purchase), ...visiblePurchase };
-      })
+      }),
     };
-    const xml = builder.build(database)
+    const xml = builder
+      .build(database)
       .replace(/^<\?xml[^>]*>\s*/i, "")
       .replace(/^<\?xml-stylesheet[^>]*>\s*/i, "");
-    res.type("application/xml").send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/views/database.xsl"?>\n${xml}`
-    );
+    res
+      .type("application/xml")
+      .send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/xsl" href="/views/database.xsl"?>\n${xml}`,
+      );
   } catch (error) {
     next(error);
   }
@@ -382,10 +505,14 @@ app.get("/semantic/conciertos.rdf", async (req, res, next) => {
   try {
     const user = requireRole(req, res, "admin");
     if (!user) return;
-    res.type("application/rdf+xml").send(await fs.readFile(
-      path.join(__dirname, "semantic", "conciertos.rdf"),
-      "utf8"
-    ));
+    res
+      .type("application/rdf+xml")
+      .send(
+        await fs.readFile(
+          path.join(__dirname, "semantic", "conciertos.rdf"),
+          "utf8",
+        ),
+      );
   } catch (error) {
     next(error);
   }
@@ -393,12 +520,26 @@ app.get("/semantic/conciertos.rdf", async (req, res, next) => {
 
 app.get("/api/imagenes", async (req, res, next) => {
   try {
-    const allowedExtensions = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"]);
+    const allowedExtensions = new Set([
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".gif",
+      ".webp",
+      ".svg",
+    ]);
     const files = await fs.readdir(imagesDirectory, { withFileTypes: true });
     res.json(
       files
-        .filter((file) => file.isFile() && allowedExtensions.has(path.extname(file.name).toLowerCase()))
-        .map((file) => ({ nombre: file.name, ruta: `/images/${encodeURIComponent(file.name)}` }))
+        .filter(
+          (file) =>
+            file.isFile() &&
+            allowedExtensions.has(path.extname(file.name).toLowerCase()),
+        )
+        .map((file) => ({
+          nombre: file.name,
+          ruta: `/images/${encodeURIComponent(file.name)}`,
+        })),
     );
   } catch (error) {
     next(error);
@@ -410,11 +551,17 @@ app.get("/api/reportes/conciertos/:id", async (req, res, next) => {
     const user = requireRole(req, res, "admin");
     if (!user) return;
     const database = await readDatabase();
-    const concert = collection(database, "conciertos")
-      .find((item) => itemId(item) === req.params.id);
-    if (!concert) return res.status(404).json({ error: "Evento no encontrado." });
+    const concert = collection(database, "conciertos").find(
+      (item) => itemId(item) === req.params.id,
+    );
+    if (!concert)
+      return res.status(404).json({ error: "Evento no encontrado." });
     if (concert.proximamente) {
-      return res.status(400).json({ error: "Los eventos próximos todavía no tienen reporte de ventas." });
+      return res
+        .status(400)
+        .json({
+          error: "Los eventos próximos todavía no tienen reporte de ventas.",
+        });
     }
 
     const purchases = purchasesFor(database, req.params.id);
@@ -430,7 +577,7 @@ app.get("/api/reportes/conciertos/:id", async (req, res, next) => {
         vendidos: sales,
         disponibles: available,
         capacidad: sales + available,
-        ingresos: sales * Number(ticket.precio)
+        ingresos: sales * Number(ticket.precio),
       };
     });
     const totalVentas = zones.reduce((total, zone) => total + zone.vendidos, 0);
@@ -438,14 +585,21 @@ app.get("/api/reportes/conciertos/:id", async (req, res, next) => {
     const eventDate = concert.hora
       ? new Date(`${concert.fecha}T${concert.hora}`)
       : new Date(`${concert.fecha}T00:00:00`);
-    const diasRestantes = Math.ceil((eventDate.getTime() - Date.now()) / 86400000);
+    const diasRestantes = Math.ceil(
+      (eventDate.getTime() - Date.now()) / 86400000,
+    );
 
     res.json({
-      evento: { id: itemId(concert), nombre: concert.nombre, fecha: concert.fecha, hora: concert.hora || "" },
+      evento: {
+        id: itemId(concert),
+        nombre: concert.nombre,
+        fecha: concert.fecha,
+        hora: concert.hora || "",
+      },
       totalVentas,
       ingresos,
       diasRestantes,
-      zonas: zones
+      zonas: zones,
     });
   } catch (error) {
     next(error);
@@ -462,7 +616,7 @@ app.get("/api/auth/me", (req, res) => {
       const { password, ...safeProfile } = profile;
       res.json({
         ...publicItem(safeProfile),
-        perfilCompleto: !validateUserDetails(profile)
+        perfilCompleto: !validateUserDetails(profile),
       });
     })
     .catch((error) => {
@@ -474,15 +628,28 @@ app.get("/api/auth/me", (req, res) => {
 app.post("/api/auth/login", async (req, res, next) => {
   try {
     const { username, password } = req.body;
-    if (!username || !password) return res.status(400).json({ error: "Usuario y contraseña son obligatorios." });
+    if (!username || !password)
+      return res
+        .status(400)
+        .json({ error: "Usuario y contraseña son obligatorios." });
     const database = await readDatabase();
     const user = usersOf(database).find((item) => item.username === username);
     if (!user || !passwordMatches(password, user.password)) {
-      return res.status(401).json({ error: "Usuario o contraseña incorrectos." });
+      return res
+        .status(401)
+        .json({ error: "Usuario o contraseña incorrectos." });
     }
     const token = randomUUID();
-    sessions.set(token, { id: itemId(user), username: user.username, email: user.correo, rol: user.rol });
-    res.setHeader("Set-Cookie", `sonora_session=${token}; HttpOnly; Path=/; SameSite=Lax`);
+    sessions.set(token, {
+      id: itemId(user),
+      username: user.username,
+      email: user.correo,
+      rol: user.rol,
+    });
+    res.setHeader(
+      "Set-Cookie",
+      `sonora_session=${token}; HttpOnly; Path=/; SameSite=Lax`,
+    );
     res.json({ username: user.username, rol: user.rol });
   } catch (error) {
     next(error);
@@ -490,10 +657,16 @@ app.post("/api/auth/login", async (req, res, next) => {
 });
 
 app.post("/api/auth/logout", (req, res) => {
-  const token = (req.headers.cookie || "").split(";").map((part) => part.trim())
-    .find((part) => part.startsWith("sonora_session="))?.split("=")[1];
+  const token = (req.headers.cookie || "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("sonora_session="))
+    ?.split("=")[1];
   if (token) sessions.delete(token);
-  res.setHeader("Set-Cookie", "sonora_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax");
+  res.setHeader(
+    "Set-Cookie",
+    "sonora_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax",
+  );
   res.status(204).end();
 });
 
@@ -503,8 +676,14 @@ async function createUser(req, res, next, role) {
     const { username, password } = req.body;
     const usernameError = validateUsername(username);
     if (usernameError) return res.status(400).json({ error: usernameError });
-    if (!password || String(password).length < 4 || String(password).length > 128) {
-      return res.status(400).json({ error: "La contraseña debe tener entre 4 y 128 caracteres." });
+    if (
+      !password ||
+      String(password).length < 4 ||
+      String(password).length > 128
+    ) {
+      return res
+        .status(400)
+        .json({ error: "La contraseña debe tener entre 4 y 128 caracteres." });
     }
     const passwordError = validatePasswordConfirmation(req.body, true);
     if (passwordError) return res.status(400).json({ error: passwordError });
@@ -512,10 +691,19 @@ async function createUser(req, res, next, role) {
     if (detailsError) return res.status(400).json({ error: detailsError });
     const database = await readDatabase();
     if (usersOf(database).some((user) => user.username === username)) {
-      return res.status(409).json({ error: "Ese nombre de usuario ya está registrado." });
+      return res
+        .status(409)
+        .json({ error: "Ese nombre de usuario ya está registrado." });
     }
-    if (usersOf(database).some((user) => user.correo?.toLowerCase() === String(req.body.correo).toLowerCase())) {
-      return res.status(409).json({ error: "Ese correo electrónico ya está registrado." });
+    if (
+      usersOf(database).some(
+        (user) =>
+          user.correo?.toLowerCase() === String(req.body.correo).toLowerCase(),
+      )
+    ) {
+      return res
+        .status(409)
+        .json({ error: "Ese correo electrónico ya está registrado." });
     }
     const user = {
       "@_id": randomUUID(),
@@ -530,7 +718,7 @@ async function createUser(req, res, next, role) {
       genero: req.body.genero,
       correo: req.body.correo,
       telefono: req.body.telefono,
-      rol: role
+      rol: role,
     };
     usersOf(database).push(user);
     await writeDatabase(database);
@@ -540,18 +728,24 @@ async function createUser(req, res, next, role) {
   }
 }
 
-app.post("/api/auth/register", (req, res, next) => createUser(req, res, next, "usuario"));
-app.post("/api/auth/admins", (req, res, next) => createUser(req, res, next, "admin"));
+app.post("/api/auth/register", (req, res, next) =>
+  createUser(req, res, next, "usuario"),
+);
+app.post("/api/auth/admins", (req, res, next) =>
+  createUser(req, res, next, "admin"),
+);
 
 app.get("/api/admin/usuarios", async (req, res, next) => {
   try {
     const user = requireRole(req, res, "admin");
     if (!user) return;
     const database = await readDatabase();
-    res.json(usersOf(database).map((item) => {
-      const { password, ...safeUser } = item;
-      return publicItem(safeUser);
-    }));
+    res.json(
+      usersOf(database).map((item) => {
+        const { password, ...safeUser } = item;
+        return publicItem(safeUser);
+      }),
+    );
   } catch (error) {
     next(error);
   }
@@ -564,7 +758,8 @@ app.put("/api/admin/usuarios/:id", async (req, res, next) => {
     const database = await readDatabase();
     const users = usersOf(database);
     const index = users.findIndex((item) => itemId(item) === req.params.id);
-    if (index === -1) return res.status(404).json({ error: "Usuario no encontrado." });
+    if (index === -1)
+      return res.status(404).json({ error: "Usuario no encontrado." });
 
     const current = users[index];
     const username = String(req.body.username || "").trim();
@@ -578,12 +773,25 @@ app.put("/api/admin/usuarios/:id", async (req, res, next) => {
     if (detailsError) return res.status(400).json({ error: detailsError });
     const passwordError = validatePasswordConfirmation(req.body);
     if (passwordError) return res.status(400).json({ error: passwordError });
-    if (users.some((item, itemIndex) => itemIndex !== index && item.username === username)) {
-      return res.status(409).json({ error: "Ese nombre de usuario ya está registrado." });
+    if (
+      users.some(
+        (item, itemIndex) => itemIndex !== index && item.username === username,
+      )
+    ) {
+      return res
+        .status(409)
+        .json({ error: "Ese nombre de usuario ya está registrado." });
     }
-    if (users.some((item, itemIndex) => itemIndex !== index
-      && item.correo?.toLowerCase() === String(details.correo).toLowerCase())) {
-      return res.status(409).json({ error: "Ese correo electrónico ya está registrado." });
+    if (
+      users.some(
+        (item, itemIndex) =>
+          itemIndex !== index &&
+          item.correo?.toLowerCase() === String(details.correo).toLowerCase(),
+      )
+    ) {
+      return res
+        .status(409)
+        .json({ error: "Ese correo electrónico ya está registrado." });
     }
     const promotedToAdmin = current.rol !== "admin" && details.rol === "admin";
     if (promotedToAdmin) removeUserPurchases(database, current);
@@ -599,17 +807,26 @@ app.put("/api/admin/usuarios/:id", async (req, res, next) => {
       genero: details.genero,
       correo: details.correo,
       telefono: details.telefono,
-      rol: ["admin", "usuario"].includes(details.rol) ? details.rol : current.rol
+      rol: ["admin", "usuario"].includes(details.rol)
+        ? details.rol
+        : current.rol,
     });
     if (req.body.password) {
       if (String(req.body.password).length < 4) {
-        return res.status(400).json({ error: "La contraseña debe tener al menos 4 caracteres." });
+        return res
+          .status(400)
+          .json({ error: "La contraseña debe tener al menos 4 caracteres." });
       }
       current.password = hashPassword(req.body.password);
     }
     sessions.forEach((value, token) => {
       if (value.id === req.params.id) {
-        sessions.set(token, { ...value, username, email: details.correo, rol: current.rol });
+        sessions.set(token, {
+          ...value,
+          username,
+          email: details.correo,
+          rol: current.rol,
+        });
       }
     });
     await writeDatabase(database);
@@ -625,33 +842,49 @@ app.delete("/api/admin/usuarios/:id", async (req, res, next) => {
     const admin = requireRole(req, res, "admin");
     if (!admin) return;
     if (req.params.id === admin.id) {
-      return res.status(400).json({ error: "No puedes eliminar la cuenta con la que estás conectado." });
+      return res
+        .status(400)
+        .json({
+          error: "No puedes eliminar la cuenta con la que estás conectado.",
+        });
     }
     const database = await readDatabase();
     const users = usersOf(database);
     const index = users.findIndex((item) => itemId(item) === req.params.id);
-    if (index === -1) return res.status(404).json({ error: "Usuario no encontrado." });
+    if (index === -1)
+      return res.status(404).json({ error: "Usuario no encontrado." });
     const deletedUser = users[index];
-    const userPurchases = collection(database, "compras")
-      .filter((purchase) => purchase.usuarioId === req.params.id || purchase.usuario === deletedUser.username);
+    const userPurchases = collection(database, "compras").filter(
+      (purchase) =>
+        purchase.usuarioId === req.params.id ||
+        purchase.usuario === deletedUser.username,
+    );
     for (const purchase of userPurchases) {
-      const concert = collection(database, "conciertos")
-        .find((item) => itemId(item) === purchase.conciertoId);
+      const concert = collection(database, "conciertos").find(
+        (item) => itemId(item) === purchase.conciertoId,
+      );
       if (!concert) continue;
-      const eventDate = new Date(`${concert.fecha}T${concert.hora || "00:00:00"}`);
+      const eventDate = new Date(
+        `${concert.fecha}T${concert.hora || "00:00:00"}`,
+      );
       if (eventDate < new Date()) continue;
-      const ticket = ticketsOf(concert)
-        .find((item) => item.tipo === purchase.tipoBoleto);
-      if (ticket) ticket.disponibles = Number(ticket.disponibles) + Number(purchase.cantidad);
+      const ticket = ticketsOf(concert).find(
+        (item) => item.tipo === purchase.tipoBoleto,
+      );
+      if (ticket)
+        ticket.disponibles =
+          Number(ticket.disponibles) + Number(purchase.cantidad);
     }
     users.splice(index, 1);
     saveCollection(database, "conciertos", collection(database, "conciertos"));
     saveCollection(
       database,
       "compras",
-      collection(database, "compras").filter((purchase) => (
-        purchase.usuarioId !== req.params.id && purchase.usuario !== deletedUser.username
-      ))
+      collection(database, "compras").filter(
+        (purchase) =>
+          purchase.usuarioId !== req.params.id &&
+          purchase.usuario !== deletedUser.username,
+      ),
     );
     await writeDatabase(database);
     res.status(204).end();
@@ -666,28 +899,47 @@ app.put("/api/auth/profile", async (req, res, next) => {
     if (!sessionUser) return;
     const database = await readDatabase();
     const users = usersOf(database);
-    const userIndexById = users.findIndex((user) => itemId(user) === sessionUser.id);
-    const index = userIndexById === -1
-      ? users.findIndex((user) => user.username === sessionUser.username)
-      : userIndexById;
-    if (index === -1) return res.status(404).json({ error: "Usuario no encontrado." });
+    const userIndexById = users.findIndex(
+      (user) => itemId(user) === sessionUser.id,
+    );
+    const index =
+      userIndexById === -1
+        ? users.findIndex((user) => user.username === sessionUser.username)
+        : userIndexById;
+    if (index === -1)
+      return res.status(404).json({ error: "Usuario no encontrado." });
 
     const current = users[index];
     const username = String(req.body.username || "").trim();
     const details = { ...req.body, username };
     if (!username || username.length < 3) {
-      return res.status(400).json({ error: "El usuario debe tener al menos 3 caracteres." });
+      return res
+        .status(400)
+        .json({ error: "El usuario debe tener al menos 3 caracteres." });
     }
     const detailsError = validateUserDetails(details);
     if (detailsError) return res.status(400).json({ error: detailsError });
     const passwordError = validatePasswordConfirmation(req.body);
     if (passwordError) return res.status(400).json({ error: passwordError });
-    if (users.some((user, userIndex) => userIndex !== index && user.username === username)) {
-      return res.status(409).json({ error: "Ese nombre de usuario ya está registrado." });
+    if (
+      users.some(
+        (user, userIndex) => userIndex !== index && user.username === username,
+      )
+    ) {
+      return res
+        .status(409)
+        .json({ error: "Ese nombre de usuario ya está registrado." });
     }
-    if (users.some((user, userIndex) => userIndex !== index
-      && user.correo?.toLowerCase() === String(details.correo).toLowerCase())) {
-      return res.status(409).json({ error: "Ese correo electrónico ya está registrado." });
+    if (
+      users.some(
+        (user, userIndex) =>
+          userIndex !== index &&
+          user.correo?.toLowerCase() === String(details.correo).toLowerCase(),
+      )
+    ) {
+      return res
+        .status(409)
+        .json({ error: "Ese correo electrónico ya está registrado." });
     }
 
     users[index] = {
@@ -701,11 +953,13 @@ app.put("/api/auth/profile", async (req, res, next) => {
       anioNacimiento: details.anioNacimiento,
       genero: details.genero,
       correo: details.correo,
-      telefono: details.telefono
+      telefono: details.telefono,
     };
     if (details.password) {
       if (String(details.password).length < 4) {
-        return res.status(400).json({ error: "La contraseña debe tener al menos 4 caracteres." });
+        return res
+          .status(400)
+          .json({ error: "La contraseña debe tener al menos 4 caracteres." });
       }
       users[index].password = hashPassword(details.password);
     }
@@ -726,14 +980,20 @@ app.put("/api/auth/profile", async (req, res, next) => {
 
 app.get("/api/:resource", async (req, res, next) => {
   try {
-    if (!resourceConfig[req.params.resource]) return res.status(404).json({ error: "Recurso no encontrado." });
-    const user = req.params.resource === "conciertos" ? currentUser(req) : requireAuth(req, res);
+    if (!resourceConfig[req.params.resource])
+      return res.status(404).json({ error: "Recurso no encontrado." });
+    const user =
+      req.params.resource === "conciertos"
+        ? currentUser(req)
+        : requireAuth(req, res);
     if (req.params.resource === "compras" && !user) return;
     const database = await readDatabase();
     let items = collection(database, req.params.resource);
     if (req.params.resource === "compras") {
       items = items.filter((purchase) => userOwnsPurchase(purchase, user));
-      return res.json(items.map((purchase) => publicPurchase(database, purchase)));
+      return res.json(
+        items.map((purchase) => publicPurchase(database, purchase)),
+      );
     }
     res.json(items.map(publicItem));
   } catch (error) {
@@ -743,55 +1003,103 @@ app.get("/api/:resource", async (req, res, next) => {
 
 app.post("/api/:resource", async (req, res, next) => {
   try {
-    if (!resourceConfig[req.params.resource]) return res.status(404).json({ error: "Recurso no encontrado." });
-    const user = req.params.resource === "conciertos" ? requireRole(req, res, "admin") : requireAuth(req, res);
+    if (!resourceConfig[req.params.resource])
+      return res.status(404).json({ error: "Recurso no encontrado." });
+    const user =
+      req.params.resource === "conciertos"
+        ? requireRole(req, res, "admin")
+        : requireAuth(req, res);
     if (!user) return;
     if (req.params.resource === "compras" && user.rol === "admin") {
-      return res.status(403).json({ error: "Los administradores no pueden comprar boletos." });
+      return res
+        .status(403)
+        .json({ error: "Los administradores no pueden comprar boletos." });
     }
     const database = await readDatabase();
-    const requestItem = req.params.resource === "compras"
-      ? { conciertoId: req.body.conciertoId, tipoBoleto: req.body.tipoBoleto, cantidad: req.body.cantidad }
-      : { ...req.body };
+    const requestItem =
+      req.params.resource === "compras"
+        ? {
+            conciertoId: req.body.conciertoId,
+            tipoBoleto: req.body.tipoBoleto,
+            cantidad: req.body.cantidad,
+          }
+        : { ...req.body };
     if (req.params.resource === "conciertos" && requestItem.imagenData) {
       requestItem.imagen = await saveUploadedImage(requestItem.imagenData);
       delete requestItem.imagenData;
     }
     delete requestItem.imagenData;
-    const validationError = validateItem(req.params.resource, requestItem, database);
-    if (validationError) return res.status(400).json({ error: validationError });
+    const validationError = validateItem(
+      req.params.resource,
+      requestItem,
+      database,
+    );
+    if (validationError)
+      return res.status(400).json({ error: validationError });
 
     const item = { "@_id": randomUUID(), ...requestItem };
     if (req.params.resource === "conciertos") {
-      const { nombre, artista, lugar, fecha, hora, descripcion, imagen, boletos } = requestItem;
+      const {
+        nombre,
+        artista,
+        lugar,
+        fecha,
+        hora,
+        descripcion,
+        imagen,
+        boletos,
+      } = requestItem;
       Object.assign(item, {
-        nombre, artista, lugar,
-        fecha, hora: requestItem.proximamente ? "" : hora,
-        descripcion, imagen, boletos, proximamente: Boolean(requestItem.proximamente)
+        nombre,
+        artista,
+        lugar,
+        fecha,
+        hora: requestItem.proximamente ? "" : hora,
+        descripcion,
+        imagen,
+        boletos,
+        proximamente: Boolean(requestItem.proximamente),
       });
       item.boletos = { boleto: asArray(boletos) };
-      for (const field of ["generalPrecio", "generalDisponibles", "vipPrecio", "vipDisponibles"]) {
+      for (const field of [
+        "generalPrecio",
+        "generalDisponibles",
+        "vipPrecio",
+        "vipDisponibles",
+      ]) {
         delete item[field];
       }
     }
     if (req.params.resource === "compras") {
-      const concert = collection(database, "conciertos").find((value) => itemId(value) === item.conciertoId);
-      const ticket = ticketsOf(concert).find((value) => value.tipo === item.tipoBoleto);
+      const concert = collection(database, "conciertos").find(
+        (value) => itemId(value) === item.conciertoId,
+      );
+      const ticket = ticketsOf(concert).find(
+        (value) => value.tipo === item.tipoBoleto,
+      );
       ticket.disponibles = Number(ticket.disponibles) - Number(item.cantidad);
       item.fechaCompra = new Date().toISOString();
       item.usuarioId = user.id;
       delete item.nombreComprador;
       delete item.correo;
       delete item.telefono;
-      saveCollection(database, "conciertos", collection(database, "conciertos"));
+      saveCollection(
+        database,
+        "conciertos",
+        collection(database, "conciertos"),
+      );
     }
     const items = collection(database, req.params.resource);
     items.push(item);
     saveCollection(database, req.params.resource, items);
     await writeDatabase(database);
-    res.status(201).json(req.params.resource === "compras"
-      ? publicPurchase(database, item)
-      : publicItem(item));
+    res
+      .status(201)
+      .json(
+        req.params.resource === "compras"
+          ? publicPurchase(database, item)
+          : publicItem(item),
+      );
   } catch (error) {
     next(error);
   }
@@ -799,36 +1107,69 @@ app.post("/api/:resource", async (req, res, next) => {
 
 app.put("/api/:resource/:id", async (req, res, next) => {
   try {
-    if (!resourceConfig[req.params.resource]) return res.status(404).json({ error: "Recurso no encontrado." });
-    const user = req.params.resource === "conciertos" ? requireRole(req, res, "admin") : requireAuth(req, res);
+    if (!resourceConfig[req.params.resource])
+      return res.status(404).json({ error: "Recurso no encontrado." });
+    const user =
+      req.params.resource === "conciertos"
+        ? requireRole(req, res, "admin")
+        : requireAuth(req, res);
     if (!user) return;
     const database = await readDatabase();
     const items = collection(database, req.params.resource);
     const index = items.findIndex((item) => itemId(item) === req.params.id);
-    if (index === -1) return res.status(404).json({ error: "Registro no encontrado." });
-    if (req.params.resource === "compras" && !userOwnsPurchase(items[index], user)) {
-      return res.status(403).json({ error: "Solo puedes modificar tus propias compras." });
+    if (index === -1)
+      return res.status(404).json({ error: "Registro no encontrado." });
+    if (
+      req.params.resource === "compras" &&
+      !userOwnsPurchase(items[index], user)
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Solo puedes modificar tus propias compras." });
     }
 
-    const requestItem = req.params.resource === "compras"
-      ? { conciertoId: req.body.conciertoId, tipoBoleto: req.body.tipoBoleto, cantidad: req.body.cantidad }
-      : { ...req.body };
+    const requestItem =
+      req.params.resource === "compras"
+        ? {
+            conciertoId: req.body.conciertoId,
+            tipoBoleto: req.body.tipoBoleto,
+            cantidad: req.body.cantidad,
+          }
+        : { ...req.body };
     if (req.params.resource === "conciertos" && requestItem.imagenData) {
       requestItem.imagen = await saveUploadedImage(requestItem.imagenData);
       delete requestItem.imagenData;
     }
-    if (req.params.resource === "conciertos" && !requestItem.imagenData && requestItem.imagen === undefined) {
+    if (
+      req.params.resource === "conciertos" &&
+      !requestItem.imagenData &&
+      requestItem.imagen === undefined
+    ) {
       requestItem.imagen = items[index].imagen;
     }
     delete requestItem.imagenData;
     const updated = { "@_id": req.params.id, ...requestItem };
     if (req.params.resource === "conciertos") {
-      const { nombre, artista, lugar, fecha, hora, descripcion, imagen, boletos } = requestItem;
+      const {
+        nombre,
+        artista,
+        lugar,
+        fecha,
+        hora,
+        descripcion,
+        imagen,
+        boletos,
+      } = requestItem;
       Object.assign(updated, {
-        nombre, artista, lugar,
-        fecha, hora: requestItem.proximamente ? "" : hora,
-        descripcion, imagen, proximamente: Boolean(requestItem.proximamente),
-        boletos: { boleto: asArray(boletos) }
+        nombre,
+        artista,
+        lugar,
+        fecha,
+        hora: requestItem.proximamente ? "" : hora,
+        descripcion,
+        imagen,
+        proximamente: Boolean(requestItem.proximamente),
+        boletos: { boleto: asArray(boletos) },
       });
     }
     if (req.params.resource === "compras") {
@@ -839,26 +1180,47 @@ app.put("/api/:resource/:id", async (req, res, next) => {
       delete updated.telefono;
     }
 
-    const validationError = validateItem(req.params.resource, updated, database);
-    if (validationError) return res.status(400).json({ error: validationError });
+    const validationError = validateItem(
+      req.params.resource,
+      updated,
+      database,
+    );
+    if (validationError)
+      return res.status(400).json({ error: validationError });
 
     if (req.params.resource === "compras") {
       const oldPurchase = items[index];
-      const oldConcert = collection(database, "conciertos").find((concert) => itemId(concert) === oldPurchase.conciertoId);
-      const oldTicket = ticketsOf(oldConcert).find((ticket) => ticket.tipo === oldPurchase.tipoBoleto);
-      oldTicket.disponibles = Number(oldTicket.disponibles) + Number(oldPurchase.cantidad);
-      const newConcert = collection(database, "conciertos").find((concert) => itemId(concert) === updated.conciertoId);
-      const newTicket = ticketsOf(newConcert).find((ticket) => ticket.tipo === updated.tipoBoleto);
-      newTicket.disponibles = Number(newTicket.disponibles) - Number(updated.cantidad);
-      saveCollection(database, "conciertos", collection(database, "conciertos"));
+      const oldConcert = collection(database, "conciertos").find(
+        (concert) => itemId(concert) === oldPurchase.conciertoId,
+      );
+      const oldTicket = ticketsOf(oldConcert).find(
+        (ticket) => ticket.tipo === oldPurchase.tipoBoleto,
+      );
+      oldTicket.disponibles =
+        Number(oldTicket.disponibles) + Number(oldPurchase.cantidad);
+      const newConcert = collection(database, "conciertos").find(
+        (concert) => itemId(concert) === updated.conciertoId,
+      );
+      const newTicket = ticketsOf(newConcert).find(
+        (ticket) => ticket.tipo === updated.tipoBoleto,
+      );
+      newTicket.disponibles =
+        Number(newTicket.disponibles) - Number(updated.cantidad);
+      saveCollection(
+        database,
+        "conciertos",
+        collection(database, "conciertos"),
+      );
     }
 
     items[index] = updated;
     saveCollection(database, req.params.resource, items);
     await writeDatabase(database);
-    res.json(req.params.resource === "compras"
-      ? publicPurchase(database, updated)
-      : publicItem(updated));
+    res.json(
+      req.params.resource === "compras"
+        ? publicPurchase(database, updated)
+        : publicItem(updated),
+    );
   } catch (error) {
     next(error);
   }
@@ -866,25 +1228,49 @@ app.put("/api/:resource/:id", async (req, res, next) => {
 
 app.delete("/api/:resource/:id", async (req, res, next) => {
   try {
-    if (!resourceConfig[req.params.resource]) return res.status(404).json({ error: "Recurso no encontrado." });
-    const user = req.params.resource === "conciertos" ? requireRole(req, res, "admin") : requireAuth(req, res);
+    if (!resourceConfig[req.params.resource])
+      return res.status(404).json({ error: "Recurso no encontrado." });
+    const user =
+      req.params.resource === "conciertos"
+        ? requireRole(req, res, "admin")
+        : requireAuth(req, res);
     if (!user) return;
     const database = await readDatabase();
     const items = collection(database, req.params.resource);
     const item = items.find((value) => itemId(value) === req.params.id);
-    if (!item) return res.status(404).json({ error: "Registro no encontrado." });
+    if (!item)
+      return res.status(404).json({ error: "Registro no encontrado." });
     if (req.params.resource === "compras" && !userOwnsPurchase(item, user)) {
-      return res.status(403).json({ error: "Solo puedes cancelar tus propias compras." });
+      return res
+        .status(403)
+        .json({ error: "Solo puedes cancelar tus propias compras." });
     }
-    if (req.params.resource === "conciertos" && purchasesFor(database, req.params.id).length > 0) {
-      return res.status(409).json({ error: "Este concierto tiene ventas y no se puede cancelar; solo modificar." });
+    if (
+      req.params.resource === "conciertos" &&
+      purchasesFor(database, req.params.id).length > 0
+    ) {
+      return res
+        .status(409)
+        .json({
+          error:
+            "Este concierto tiene ventas y no se puede cancelar; solo modificar.",
+        });
     }
     const remaining = items.filter((item) => itemId(item) !== req.params.id);
     if (req.params.resource === "compras") {
-      const concert = collection(database, "conciertos").find((value) => itemId(value) === item.conciertoId);
-      const ticket = concert && ticketsOf(concert).find((value) => value.tipo === item.tipoBoleto);
-      if (ticket) ticket.disponibles = Number(ticket.disponibles) + Number(item.cantidad);
-      saveCollection(database, "conciertos", collection(database, "conciertos"));
+      const concert = collection(database, "conciertos").find(
+        (value) => itemId(value) === item.conciertoId,
+      );
+      const ticket =
+        concert &&
+        ticketsOf(concert).find((value) => value.tipo === item.tipoBoleto);
+      if (ticket)
+        ticket.disponibles = Number(ticket.disponibles) + Number(item.cantidad);
+      saveCollection(
+        database,
+        "conciertos",
+        collection(database, "conciertos"),
+      );
     }
     saveCollection(database, req.params.resource, remaining);
     await writeDatabase(database);
