@@ -12,11 +12,18 @@ npm run setup
 
 El instalador ejecuta `npm ci`, crea `.venv` e instala `requirements.lock.txt`. Si Python tiene otro nombre, configura la variable `PYTHON` antes de ejecutar el instalador.
 
-Para **migrar un XML local existente**:
+En esta copia los datos ya están migrados. Para iniciar:
 
 ```sh
-npm run migrate
 npm start
+```
+
+El XML histórico fue retirado de `data/` después de verificar todos sus hechos y se conserva en `.private/xml-archive/`. La aplicación utiliza únicamente `data/knowledge.ttl` unido a `semantic/sonora.owl`.
+
+El migrador permanece como herramienta independiente para una instalación que todavía tenga datos heredados. Exige indicar explícitamente la fuente y no se ejecuta al iniciar:
+
+```sh
+npm run migrate -- --source RUTA_DEL_XML_HISTORICO --output data/knowledge.ttl
 ```
 
 Para **un clon limpio con datos sintéticos**:
@@ -41,7 +48,7 @@ npm run test:integration
 npm run ontology
 ```
 
-Las pruebas modifican únicamente bases temporales. Una comprobación adicional lee el XML y Turtle locales para comparar identificadores, hashes e inventario; se omite en un clon sin datos privados. La evaluación ontológica, las preguntas de competencia y las comparaciones entre grafos se ejecutan únicamente desde pruebas o herramientas CLI.
+Las pruebas modifican únicamente bases temporales. Una comprobación histórica compara el respaldo privado del XML con el RDF sin escribir la base activa. La prueba de independencia copia el código y los datos a un entorno aislado, retira el XML y reinicia ambos servicios después de cada escritura. La evaluación ontológica permanece exclusivamente en pruebas y herramientas CLI.
 
 La prueba de navegador es opcional en un clon limpio. Para ejecutarla con Chrome o Edge instalado:
 
@@ -50,7 +57,7 @@ node scripts/python.js -m pip install -r requirements-dev.txt
 npm test -- tests/test_browser.py
 ```
 
-La validación vigente y los cambios respecto de la interfaz original se registran en [Implementación 03](docs/implementacion-03.md). Las evidencias de la iteración 02 se conservan como antecedentes históricos.
+La validación definitiva de independencia del XML se registra en [Implementación 04](docs/implementacion-04.md). La [Implementación 03](docs/implementacion-03.md) documenta la integración nativa y la comparación visual. Las evidencias de la iteración 02 se conservan como antecedentes históricos.
 
 Para regenerar evidencias académicas fuera de la interfaz, detén la aplicación y ejecuta:
 
@@ -83,7 +90,7 @@ flowchart LR
 - `views/catalogo.js` y `public/catalogo.css`: catálogo HTML con la presentación original, alimentado por SPARQL.
 - `tests/`: validación ontológica, migración, inferencia, consultas, integridad y API completa.
 
-La documentación detallada está en [Implementación 03](docs/implementacion-03.md), [diseño ontológico](docs/diseno-ontologico.md), [arquitectura](docs/arquitectura-semantica.md), [migración](docs/migracion.md), [preguntas de competencia](docs/preguntas-competencia.md) y [Protégé](docs/protege.md).
+La documentación detallada está en [Implementación 04](docs/implementacion-04.md), [Implementación 03](docs/implementacion-03.md), [diseño ontológico](docs/diseno-ontologico.md), [arquitectura](docs/arquitectura-semantica.md), [migración](docs/migracion.md), [preguntas de competencia](docs/preguntas-competencia.md) y [Protégé](docs/protege.md).
 
 ## Datos privados y limitaciones
 

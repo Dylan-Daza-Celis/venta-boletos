@@ -174,7 +174,7 @@ def migrate(source, output, report_path=None, force=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "data" / "database.xml")
+    parser.add_argument("--source", type=Path, required=True, help="Ruta explícita del XML histórico; no se utiliza durante el arranque.")
     parser.add_argument("--output", type=Path, default=Path(os.getenv("KNOWLEDGE_FILE", ROOT / "data" / "knowledge.ttl")))
     parser.add_argument("--report", type=Path)
     parser.add_argument("--force", action="store_true", help="Autoriza explícitamente reemplazar una base inactiva.")

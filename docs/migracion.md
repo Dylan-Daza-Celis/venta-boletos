@@ -1,5 +1,7 @@
 # Migración de XML a RDF
 
+> Registro de la migración histórica. En la implementación 04 se verificó que todos los hechos originales están en RDF y se archivaron los XML fuera de `data/`, en `.private/xml-archive/`. La operación normal solo utiliza Turtle y la ontología canónica. Consulta la [verificación definitiva](implementacion-04.md).
+
 ## Estado inicial
 
 La copia local y `master` compartían el commit `e63fd542f2e784aff5f1322fa68f0c1d297100b5`. Se encontró la rama `feature/owl-reasoner`, con cambios locales de servidor y frontend, además de eliminaciones ya preparadas de XML, dependencias y logs. Antes de editar se guardaron los archivos, el estado Git y ambos diffs en `.private/initial/`, excluido de Git. La implementación trabaja en `feature/web-semantica-owl` y conserva esos cambios como punto de partida.
@@ -9,10 +11,10 @@ El análisis identificó `readDatabase/writeDatabase/collection/saveCollection` 
 ## Ejecución y resultado local
 
 ```sh
-npm run migrate
+npm run migrate -- --source RUTA_DEL_XML_HISTORICO --output data/knowledge.ttl
 ```
 
-El script independiente `scripts/migrate_xml_to_rdf.py` es el único lector operativo del XML. No se invoca desde el arranque de la aplicación. El resultado verificado del archivo local fue:
+El script independiente `scripts/migrate_xml_to_rdf.py` lee XML únicamente cuando se invoca explícitamente. `scripts/verify_migration.py` realiza la auditoría histórica en un directorio temporal. Ninguno se importa ni ejecuta desde los servidores. El resultado de la migración original fue:
 
 | Entidad | XML | RDF migrado |
 | --- | ---: | ---: |

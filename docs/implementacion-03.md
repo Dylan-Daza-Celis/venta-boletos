@@ -1,5 +1,7 @@
 # Implementación 03 · Integración nativa de Web Semántica
 
+> La [Implementación 04](implementacion-04.md) añade la auditoría de todos los hechos migrados, el retiro físico del XML operativo y la prueba de persistencia tras cada CRUD con once arranques de servicios aislados.
+
 ## Resultado y referencia
 
 Sonora conserva sus pantallas y funciones originales. OWL, RDF, RDFS, SPARQL y el razonador trabajan internamente, sin un módulo académico visible. La referencia de comparación fue `aa05c288999a029637cc894fed828f24515aed1c`, rama `master` del repositorio `Dylan-Daza-Celis/venta-boletos`.

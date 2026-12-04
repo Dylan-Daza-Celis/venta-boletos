@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 import pytest
 from rdflib import RDF, Literal
 from scripts.migrate_xml_to_rdf import migrate
+from scripts.verify_migration import verify
 from semantic.service.vocabulary import S, ROOT, graph, resource
 from semantic.service.graph_store import GraphStore
 from semantic.service.repository import Repository
@@ -66,6 +67,9 @@ def test_invalid_references_fail_without_partial_output(tmp_path):
 
 def test_local_migration_read_only_verification():
     source, target = ROOT / "data" / "database.xml", ROOT / "data" / "knowledge.ttl"
+    archive = ROOT / ".private" / "xml-archive" / "manifest.json"
+    if not source.exists() and archive.exists():
+        source = ROOT / json.loads(archive.read_text(encoding="utf-8"))["primary_xml"]
     if not source.exists() or not target.exists():
         pytest.skip("El clon limpio no contiene datos privados; se prueba la migración sintética.")
     xml = ET.parse(source).getroot()
@@ -79,3 +83,21 @@ def test_local_migration_read_only_verification():
         subject = resource("concierto", event.get("id"))
         tickets = {str(rdf.value(t, S.tipo)): int(rdf.value(t, S.disponibles)) for t in rdf.objects(subject, S.tieneBoleto)}
         assert tickets == {t.findtext("tipo"): int(t.findtext("disponibles")) for t in event.findall("boletos/boleto")}
+
+
+def test_verification_detects_lost_fields_even_when_record_counts_match(tmp_path):
+    source = xml_source(tmp_path)
+    target = tmp_path / 'knowledge.ttl'
+    migrate(source, target)
+    before = target.read_bytes()
+    report = verify(source, target)
+    assert report['status'] == 'verified' and report['missing_original_triples'] == 0
+    assert target.read_bytes() == before
+    data = graph().parse(target, format='turtle')
+    data.remove((resource('concierto', 'c1'), S.imagen, None))
+    data.serialize(target, format='turtle')
+    changed = target.read_bytes()
+    report = verify(source, target)
+    assert report['status'] == 'failed' and report['missing_original_triples'] == 1
+    assert report['current_records']['conciertos'] == 1
+    assert target.read_bytes() == changed

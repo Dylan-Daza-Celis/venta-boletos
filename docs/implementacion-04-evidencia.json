@@ -1,0 +1,144 @@
+{
+  "verification_date": "2026-12-03",
+  "platform": "Windows",
+  "reference_commit": "aa05c288999a029637cc894fed828f24515aed1c",
+  "inspected_commit": "baa2f30b88749a3d2636fc19c966a233718b9f1e",
+  "migration_audit": {
+    "status": "verified",
+    "source_sha256": "a4e4a5b06bc21594a68607a64d387ea3ad106b690cecf6d54039aef804a5c832",
+    "knowledge_sha256": "13c4d20aff72947e77748773e5b8e088ca4b6a69fabf9c4df2c36816e577558d",
+    "original_records": {
+      "conciertos": 13,
+      "categorias": 34,
+      "compras": 33,
+      "usuarios": 20
+    },
+    "current_records": {
+      "conciertos": 13,
+      "categorias": 34,
+      "compras": 33,
+      "artistas": 12,
+      "recintos": 6,
+      "usuarios": 21
+    },
+    "normalized_original_triples": 1067,
+    "current_explicit_triples": 1073,
+    "missing_original_triples": 0,
+    "additional_current_triples": 6,
+    "invalid_references": [],
+    "fields_checked": "Todos los hechos normalizados: identificadores, perfiles, hashes, precios, fechas, imágenes, inventario y relaciones."
+  },
+  "archived_xml_files": 2,
+  "xml_files_in_operational_data": 0,
+  "isolated_runtime": {
+    "copied_real_knowledge": true,
+    "original_explicit_triples": 1073,
+    "original_triples_preserved": true,
+    "catalog_http_200": true,
+    "xml_regenerated": false,
+    "service_starts": 11,
+    "operations": [
+      {
+        "operation": "registrar_usuario",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "registrar_administrador",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "modificar_perfil",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "crear_concierto",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "modificar_concierto",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "comprar_boletos",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "modificar_compra",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "cancelar_compra",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "eliminar_concierto",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      },
+      {
+        "operation": "eliminar_usuario",
+        "rdf_changed": true,
+        "restart_verified": true,
+        "xml_absent": true
+      }
+    ]
+  },
+  "actual_runtime_smoke": {
+    "url": "http://localhost:3000/",
+    "startup": "scripts/start.js (npm start)",
+    "concerts": 13,
+    "search_no_match": 0,
+    "removed_page_http": 404,
+    "anonymous_catalog_http": 302,
+    "private_data_http": 404,
+    "database_xml_present": false,
+    "knowledge_unchanged": true,
+    "owned_processes_stopped": true
+  },
+  "test_suites": [
+    {
+      "file": "independence-results.xml",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds_junit": 355.017
+    },
+    {
+      "file": "regression-results.xml",
+      "tests": 46,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds_junit": 204.63
+    }
+  ],
+  "total_distinct_passed_tests": 47,
+  "reasoning_and_integrity_checks": [
+    "test_real_rdfs_and_owl_inferences",
+    "test_retraction_removes_obsolete_inferences",
+    "test_normal_catalog_search_needs_inferred_events_and_participants",
+    "test_reasoner_runs_once_per_change_and_never_for_read_queries",
+    "test_concurrent_last_ticket_is_sold_once",
+    "test_atomic_persistence_failure_rolls_back",
+    "test_original_design_and_account_pages_are_preserved",
+    "test_original_browser_catalog_search_admin_editor_and_purchase_flow"
+  ]
+}
