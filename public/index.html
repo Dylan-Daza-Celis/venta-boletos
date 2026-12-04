@@ -679,7 +679,7 @@
             Crear evento
           </button>
           <a class="action-button" id="catalog-link" href="/catalogo" hidden
-            >Catálogo XSLT</a
+            >Catálogo</a
           >
           <a
             class="action-button"
@@ -693,6 +693,13 @@
         </div>
       </div>
 
+      <form class="report-toolbar" id="concert-search-form" role="search">
+        <label>Buscar conciertos
+          <input id="concert-search" name="q" type="search" maxlength="120" placeholder="Nombre, artista o lugar">
+        </label>
+        <button class="secondary" type="submit">Buscar</button>
+      </form>
+      <p id="search-status" role="status" aria-live="polite"></p>
       <section class="panel">
         <h2>Eventos actuales</h2>
         <div id="concerts" class="cards"></div>
@@ -1083,6 +1090,12 @@
       let users = [];
       let editingUserId = null;
       let userPage = 1;
+      let usersTotal = 0;
+      let reportableConcerts = [];
+      let catalogGroups = { actuales: [], anunciados: [], terminados: [] };
+      function escapeHtml(value) {
+        const element = document.createElement('span'); element.textContent = value ?? ''; return element.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+      }
 
       async function api(url, options) {
         const response = await fetch(url, {
@@ -1126,11 +1139,7 @@
       }
 
       function eventHasPassed(concert) {
-        if (concert.proximamente) return false;
-        const eventDate = new Date(
-          `${concert.fecha}T${concert.hora || "00:00:00"}`,
-        );
-        return !Number.isNaN(eventDate.getTime()) && eventDate <= new Date();
+        return concert.estado === "terminados";
       }
 
       function renderConcertCards(items, emptyMessage) {
@@ -1141,20 +1150,20 @@
         <article class="card concert-card">
           ${
             concert.imagen
-              ? `<img class="card-image" src="${concert.imagen}" alt="Imagen de ${concert.nombre}" onerror="this.hidden=true">`
+              ? `<img class="card-image" src="${escapeHtml(concert.imagen)}" alt="Imagen de ${escapeHtml(concert.nombre)}" onerror="this.hidden=true">`
               : '<div class="card-placeholder">SONORA</div>'
           }
           <div class="concert-info">
-            <h3>${concert.nombre}</h3>
-            <p><strong>${concert.artista}</strong></p>
+            <h3>${escapeHtml(concert.nombre)}</h3>
+            <p><strong>${escapeHtml(concert.artista)}</strong></p>
             <p>
               ${
                 concert.proximamente
-                  ? `Lugar: ${concert.lugar}`
-                  : `Lugar: ${concert.lugar}<br>Fecha y hora: ${concert.fecha} · ${concert.hora}`
+                  ? `Lugar: ${escapeHtml(concert.lugar)}`
+                  : `Lugar: ${escapeHtml(concert.lugar)}<br>Fecha y hora: ${concert.fecha} · ${concert.hora}`
               }
             </p>
-            <p>${concert.descripcion || "Música en vivo, una experiencia para recordar."}</p>
+            <p>${escapeHtml(concert.descripcion || "Música en vivo, una experiencia para recordar.")}</p>
             ${
               currentUser?.rol === "usuario" &&
               !concert.proximamente &&
@@ -1182,15 +1191,9 @@
       }
 
       function render() {
-        const currentConcerts = concerts.filter(
-          (concert) => !concert.proximamente && !eventHasPassed(concert),
-        );
-        const upcomingConcerts = concerts.filter(
-          (concert) => concert.proximamente,
-        );
-        const finishedConcerts = concerts.filter(
-          (concert) => !concert.proximamente && eventHasPassed(concert),
-        );
+        const currentConcerts = catalogGroups.actuales;
+        const upcomingConcerts = catalogGroups.anunciados;
+        const finishedConcerts = catalogGroups.terminados;
         $("concerts").innerHTML = renderConcertCards(
           currentConcerts,
           "Aún no hay eventos actuales.",
@@ -1217,44 +1220,50 @@
         const selected = select.value;
         select.innerHTML = `
         <option value="">Todos los eventos</option>
-        ${concerts.map((concert) => `<option value="${concert.id}">${concert.nombre}</option>`).join("")}
+        ${concerts.map((concert) => `<option value="${concert.id}">${escapeHtml(concert.nombre)}</option>`).join("")}
       `;
         select.value = concerts.some((concert) => concert.id === selected)
           ? selected
           : "";
       }
 
-      function filteredUsers() {
-        const query = $("user-search").value.trim().toLowerCase();
-        return users.filter((user) => {
-          const fullName = [
-            user.nombre,
-            user.apellidoPaterno,
-            user.apellidoMaterno,
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return (
-            !query ||
-            [user.username, user.correo, fullName].some((value) =>
-              String(value || "")
-                .toLowerCase()
-                .includes(query),
-            )
-          );
-        });
+      let catalogRequest = 0;
+      async function loadCatalog() {
+        const request = ++catalogRequest;
+        const status = $("search-status");
+        status.textContent = "Buscando conciertos…";
+        const term = $("concert-search").value.trim();
+        try {
+          const groups = await Promise.all(["actuales", "anunciados", "terminados"].map(async (state) => {
+            if (state === "terminados" && currentUser?.rol !== "admin") return [state, []];
+            const search = new URLSearchParams({ q: term, estado: state });
+            return [state, await api(`/api/conciertos?${search}`)];
+          }));
+          if (request !== catalogRequest) return;
+          catalogGroups = Object.fromEntries(groups);
+          render();
+          const count = groups.reduce((total, entry) => total + entry[1].length, 0);
+          status.textContent = count ? `${count} concierto(s) encontrados.` : "No hay conciertos con esta búsqueda.";
+        } catch (error) { if (request === catalogRequest) status.textContent = error.message; }
+      }
+
+      async function loadPurchases() {
+        $("purchases").textContent = "Cargando compras…";
+        try {
+          const params = new URLSearchParams({ conciertoId: $("purchase-event-filter").value });
+          purchases = await api(`/api/compras?${params}`);
+          renderPurchases();
+        } catch (error) { $("purchases").textContent = error.message; }
       }
 
       function renderUsers() {
-        const matchingUsers = filteredUsers();
+        const matchingUsers = users;
         const pageSize = Number($("user-page-size").value);
         const totalPages = pageSize
-          ? Math.max(1, Math.ceil(matchingUsers.length / pageSize))
+          ? Math.max(1, Math.ceil(usersTotal / pageSize))
           : 1;
         userPage = Math.min(userPage, totalPages);
-        const visibleUsers = pageSize
-          ? matchingUsers.slice((userPage - 1) * pageSize, userPage * pageSize)
-          : matchingUsers;
+        const visibleUsers = matchingUsers;
         const rows = visibleUsers
           .map((user) => {
             const fullName = [
@@ -1266,11 +1275,11 @@
               .join(" ");
             return `
           <tr>
-            <td>${user.username}</td>
-            <td>${fullName || "Sin datos"}</td>
-            <td>${user.correo || ""}</td>
-            <td>${user.telefono || ""}</td>
-            <td>${user.genero || ""}</td>
+            <td>${escapeHtml(user.username)}</td>
+            <td>${escapeHtml(fullName || "Sin datos")}</td>
+            <td>${escapeHtml(user.correo || "")}</td>
+            <td>${escapeHtml(user.telefono || "")}</td>
+            <td>${escapeHtml(user.genero || "")}</td>
             <td><button class="secondary" onclick="editUser('${user.id}')">Editar</button></td>
             <td><button class="danger" onclick="confirmRemoveUser('${user.id}')">Eliminar</button></td>
           </tr>
@@ -1288,16 +1297,18 @@
             ? `<button class="secondary" ${userPage === 1 ? "disabled" : ""} onclick="changeUserPage(-1)">Anterior</button>
            <span>Página ${userPage} de ${totalPages}</span>
            <button class="secondary" ${userPage === totalPages ? "disabled" : ""} onclick="changeUserPage(1)">Siguiente</button>`
-            : `${matchingUsers.length} usuario(s)`;
+            : `${usersTotal} usuario(s)`;
       }
 
       function changeUserPage(direction) {
         userPage += direction;
-        renderUsers();
+        loadUsers(false);
       }
 
-      function editUser(id) {
-        const user = users.find((item) => item.id === id);
+      async function editUser(id) {
+        let user;
+        try { user = await api(`/api/admin/usuarios/${encodeURIComponent(id)}`); }
+        catch (error) { showToast(error.message); return; }
         if (!user) return;
         editingUserId = id;
         const form = $("user-form");
@@ -1326,8 +1337,10 @@
         $("user-form").reset();
       }
 
-      function confirmRemoveUser(id) {
-        const user = users.find((item) => item.id === id);
+      async function confirmRemoveUser(id) {
+        let user;
+        try { user = await api(`/api/admin/usuarios/${encodeURIComponent(id)}`); }
+        catch (error) { showToast(error.message); return; }
         if (!user) return;
         $("delete-user-name").textContent = user.username;
         $("delete-user-confirm").onclick = () => removeUser(id);
@@ -1350,21 +1363,24 @@
         }
       }
 
-      async function loadUsers() {
-        users = await api("/api/admin/usuarios");
-        userPage = 1;
+      async function loadUsers(resetPage = true) {
+        if (resetPage) userPage = 1;
+        $("users-table").textContent = "Cargando usuarios…";
+        try {
+          const result = await api(`/api/admin/usuarios?${new URLSearchParams({ q: $("user-search").value.trim(), paginado: "1", page: userPage, pageSize: $("user-page-size").value })}`);
+          users = result.items; usersTotal = result.total;
+        }
+        catch (error) { $("users-table").textContent = error.message; return; }
         renderUsers();
       }
 
       function renderReportOptions() {
         const select = $("report-event-select");
         const selected = select.value;
-        const reportableConcerts = concerts.filter(
-          (concert) => !concert.proximamente,
-        );
+
         select.innerHTML = `
         <option value="">Selecciona un evento</option>
-        ${reportableConcerts.map((concert) => `<option value="${concert.id}">${concert.nombre}</option>`).join("")}
+        ${reportableConcerts.map((concert) => `<option value="${concert.id}">${escapeHtml(concert.nombre)}</option>`).join("")}
       `;
         select.value = reportableConcerts.some(
           (concert) => concert.id === selected,
@@ -1394,7 +1410,7 @@
             .map(
               (zone) => `
           <tr>
-            <td>${zone.tipo}</td>
+            <td>${escapeHtml(zone.tipo)}</td>
             <td>${money(zone.precio)}</td>
             <td>${zone.vendidos}</td>
             <td>${zone.disponibles}</td>
@@ -1429,13 +1445,14 @@
         }
       }
 
-      function openPurchaseModal(id) {
-        selectedPurchaseConcert = concerts.find((concert) => concert.id === id);
+      async function openPurchaseModal(id) {
+        try { selectedPurchaseConcert = await api(`/api/conciertos/${encodeURIComponent(id)}`); }
+        catch (error) { showToast(error.message); return false; }
         if (!selectedPurchaseConcert || selectedPurchaseConcert.proximamente) {
           showToast("Este evento todavía no está disponible para compras.");
           return;
         }
-        if (currentUser?.rol !== "usuario") {
+        if (currentUser?.rol !== "usuario" && !editingPurchaseId) {
           showToast("Los administradores no pueden comprar boletos.");
           return;
         }
@@ -1457,7 +1474,7 @@
         ${tickets
           .map(
             (ticket) => `
-          <option value="${ticket.tipo}">${ticket.tipo} · ${money(ticket.precio)}</option>
+          <option value="${escapeHtml(ticket.tipo)}" data-price="${Number(ticket.precio)}">${escapeHtml(ticket.tipo)} · ${money(ticket.precio)}</option>
         `,
           )
           .join("")}
@@ -1467,6 +1484,7 @@
           : "";
         $("ticket-quantity").value = 1;
         updatePurchaseTotal();
+        return true;
       }
 
       function closePurchaseModal() {
@@ -1476,47 +1494,22 @@
       }
 
       function updatePurchaseTotal() {
-        const tickets = selectedPurchaseConcert
-          ? Array.isArray(selectedPurchaseConcert.boletos)
-            ? selectedPurchaseConcert.boletos
-            : [selectedPurchaseConcert.boletos]
-          : [];
-        const ticket = tickets.find(
-          (item) => item.tipo === $("ticket-select").value,
-        );
-        $("purchase-total").textContent = ticket
-          ? money(
-              Number(ticket.precio) * Number($("ticket-quantity").value || 0),
-            )
-          : "$0.00";
+        const option = $("ticket-select").selectedOptions[0];
+        $("purchase-total").textContent = money(Number(option?.dataset.price || 0) * Number($("ticket-quantity").value || 0));
       }
 
       function renderPurchases() {
-        const selectedConcertId = $("purchase-event-filter").value;
-        const visiblePurchases = selectedConcertId
-          ? purchases.filter(
-              (purchase) => purchase.conciertoId === selectedConcertId,
-            )
-          : purchases;
+        const visiblePurchases = purchases;
         const cards = visiblePurchases
           .map((purchase) => {
-            const concert = concerts.find(
-              (item) => item.id === purchase.conciertoId,
-            );
-            const tickets = concert
-              ? Array.isArray(concert.boletos)
-                ? concert.boletos
-                : [concert.boletos]
-              : [];
-            const ticket = tickets.find(
-              (item) => item.tipo === purchase.tipoBoleto,
-            );
+            const concert = { nombre: purchase.conciertoNombre, artista: purchase.artista, fecha: purchase.fecha };
+            const ticket = { precio: purchase.precio };
 
             return `
           <article class="card purchase">
-            <h3>${concert ? concert.nombre : "Concierto no disponible"}</h3>
-            <p><strong>${concert ? concert.artista : ""}</strong> · ${concert ? concert.fecha : ""}</p>
-            <p>Zona:  ${purchase.tipoBoleto} · ${purchase.cantidad} boleto(s)</p>
+            <h3>${escapeHtml(concert ? concert.nombre : "Concierto no disponible")}</h3>
+            <p><strong>${escapeHtml(concert ? concert.artista : "")}</strong> · ${concert ? concert.fecha : ""}</p>
+            <p>Zona:  ${escapeHtml(purchase.tipoBoleto)} · ${purchase.cantidad} boleto(s)</p>
             <p>
               Total:
               <strong>${
@@ -1526,8 +1519,8 @@
               }</strong>
             </p>
             <p>
-              Comprador: ${purchase.nombreComprador}<br>
-              ${purchase.correo} · ${purchase.telefono}
+              Comprador: ${escapeHtml(purchase.nombreComprador)}<br>
+              ${escapeHtml(purchase.correo)} · ${escapeHtml(purchase.telefono)}
             </p>
             <small>ID de compra: ${purchase.id}</small><br><br>
             <button class="secondary" onclick="editPurchase('${purchase.id}')">Modificar compra</button>
@@ -1551,9 +1544,8 @@
             return;
           }
 
-          concerts = await api("/api/conciertos");
-          images = await api("/api/imagenes");
-          purchases = await api("/api/compras");
+          [concerts, images, purchases] = await Promise.all([api("/api/conciertos"), api("/api/imagenes"), api(`/api/compras?${new URLSearchParams({ conciertoId: $("purchase-event-filter").value })}`)]);
+          if (currentUser.rol === "admin") reportableConcerts = await api("/api/conciertos?estado=reportables");
           const displayName = currentUser.nombre || currentUser.username;
           $("welcome-message").textContent =
             `¡Bienvenido de nuevo, ${displayName} - @${currentUser.username}!`;
@@ -1564,7 +1556,7 @@
           $("statistics-panel").hidden = currentUser.rol !== "admin";
           $("users-panel").hidden = currentUser.rol !== "admin";
           if (currentUser.rol === "admin") await loadUsers();
-          render();
+          await loadCatalog();
         } catch (error) {
           showToast(error.message);
         }
@@ -1620,17 +1612,20 @@
       function addTicketRow(ticket = {}) {
         const row = document.createElement("div");
         row.className = "ticket-row";
+        row.dataset.ticketId = ticket.id || "";
         row.innerHTML = `
         <button type="button" class="danger" aria-label="Eliminar boleto" onclick="this.parentElement.remove()">-</button>
-        <label>Tipo de boleto<input name="ticketTipo" maxlength="50" value="${ticket.tipo || ""}" required></label>
+        <label>Tipo de boleto<input name="ticketTipo" maxlength="50" value="${escapeHtml(ticket.tipo || "")}" required></label>
         <label>Precio<input name="ticketPrecio" type="number" min="0" max="10000000" step=".01" value="${ticket.precio || ""}" required></label>
         <label>Disponibles<input name="ticketDisponibles" type="number" min="0" max="1000000" value="${ticket.disponibles || ""}" required></label>
       `;
         $("ticket-list").append(row);
       }
 
-      function editConcert(id) {
-        const concert = concerts.find((item) => item.id === id);
+      async function editConcert(id) {
+        let concert;
+        try { concert = await api(`/api/conciertos/${encodeURIComponent(id)}`); }
+        catch (error) { showToast(error.message); return; }
         const tickets = Array.isArray(concert.boletos)
           ? concert.boletos
           : [concert.boletos];
@@ -1658,11 +1653,13 @@
         $("event-modal").hidden = false;
       }
 
-      function editPurchase(id) {
-        const purchase = purchases.find((item) => item.id === id);
-
+      async function editPurchase(id) {
+        let purchase;
+        try { purchase = await api(`/api/compras/${encodeURIComponent(id)}`); }
+        catch (error) { showToast(error.message); return; }
         editingPurchaseId = id;
-        openPurchaseModal(purchase.conciertoId);
+        const opened = await openPurchaseModal(purchase.conciertoId);
+        if (!opened) { editingPurchaseId = null; return; }
         $("ticket-select").value = purchase.tipoBoleto;
         $("ticket-quantity").value = purchase.cantidad;
         updatePurchaseTotal();
@@ -1698,15 +1695,22 @@
       $("ticket-select").addEventListener("change", updatePurchaseTotal);
       $("ticket-quantity").addEventListener("input", updatePurchaseTotal);
       $("report-event-select").addEventListener("change", loadEventReport);
-      $("purchase-event-filter").addEventListener("change", renderPurchases);
+      $("purchase-event-filter").addEventListener("change", loadPurchases);
       $("upcoming-event").addEventListener("change", toggleUpcomingFields);
+      let userSearchTimer;
       $("user-search").addEventListener("input", () => {
-        userPage = 1;
-        renderUsers();
+        clearTimeout(userSearchTimer); userSearchTimer = setTimeout(loadUsers, 250);
+      });
+      let concertSearchTimer;
+      $("concert-search-form").addEventListener("submit", event => {
+        event.preventDefault(); clearTimeout(concertSearchTimer); loadCatalog();
+      });
+      $("concert-search").addEventListener("input", () => {
+        clearTimeout(concertSearchTimer); concertSearchTimer = setTimeout(loadCatalog, 250);
       });
       $("user-page-size").addEventListener("change", () => {
         userPage = 1;
-        renderUsers();
+        loadUsers();
       });
 
       $("user-form").addEventListener("submit", async (event) => {
@@ -1748,6 +1752,7 @@
           const tickets = ticketRows.map((row) => {
             const fields = row.querySelectorAll("input");
             return {
+              ...(row.dataset.ticketId ? { id: row.dataset.ticketId } : {}),
               tipo: fields[0].value.trim(),
               precio: fields[1].value,
               disponibles: fields[2].value,
@@ -1781,6 +1786,7 @@
               body: JSON.stringify({
                 ...formData,
                 imagenData,
+                proximamente: $("upcoming-event").checked,
                 boletos: tickets,
               }),
             },

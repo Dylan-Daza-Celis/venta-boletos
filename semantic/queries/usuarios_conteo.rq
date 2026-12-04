@@ -1,0 +1,10 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT (COUNT(DISTINCT ?usuario) AS ?total) WHERE {
+ ?usuario s:username ?username; s:rol ?rol.
+ OPTIONAL { ?usuario s:nombre ?nombre }
+ OPTIONAL { ?usuario s:apellidoPaterno ?apellidoPaterno }
+ OPTIONAL { ?usuario s:apellidoMaterno ?apellidoMaterno }
+ OPTIONAL { ?usuario s:correo ?correo }
+ OPTIONAL { ?usuario s:telefono ?telefono }
+ FILTER(!BOUND(?search) || CONTAINS(LCASE(CONCAT(?username, " ", COALESCE(?nombre,""), " ", COALESCE(?apellidoPaterno,""), " ", COALESCE(?apellidoMaterno,""), " ", COALESCE(?correo,""), " ", COALESCE(?telefono,""), " ", ?rol)), LCASE(?search)))
+}

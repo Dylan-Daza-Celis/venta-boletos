@@ -1,0 +1,21 @@
+@prefix s: <http://sonora.local/conciertos#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+s:artista_demo a s:Artista, owl:NamedIndividual; s:id "demo"; s:nombre "Ensamble Aurora".
+s:recinto_demo a s:Recinto, owl:NamedIndividual; s:id "demo"; s:nombre "Foro Sonora".
+s:concierto_demo a s:Concierto, owl:NamedIndividual;
+  s:id "demo"; s:nombre "Noches de Aurora"; s:esInterpretadoPor s:artista_demo;
+  s:seRealizaEn s:recinto_demo; s:fecha "2099-12-10"^^xsd:date;
+  s:hora "20:00:00"^^xsd:time; s:inicio "2099-12-10T20:00:00-06:00"^^xsd:dateTime;
+  s:proximamente false; s:descripcion "Concierto sintético para evaluación académica.";
+  s:tieneBoleto s:boleto_demo.
+s:boleto_demo a s:Boleto, owl:NamedIndividual; s:id "demo";
+  s:tipo "General"; s:precio "500.00"^^xsd:decimal; s:disponibles 50.
+s:concierto_anuncio_demo a s:Concierto, owl:NamedIndividual;
+  s:id "anuncio_demo"; s:nombre "Próxima temporada";
+  s:esInterpretadoPor s:artista_demo; s:seRealizaEn s:recinto_demo;
+  s:proximamente true; s:descripcion "Anuncio sintético sin fecha confirmada.";
+  s:tieneBoleto s:boleto_anuncio_demo.
+s:boleto_anuncio_demo a s:Boleto, owl:NamedIndividual; s:id "anuncio_demo";
+  s:tipo "General"; s:precio "600.00"^^xsd:decimal; s:disponibles 30.

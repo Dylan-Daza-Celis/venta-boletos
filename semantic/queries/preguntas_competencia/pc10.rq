@@ -1,0 +1,6 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?cliente ?compra ?concierto ?cantidad WHERE {
+ ?cliente a s:Usuario; s:realizaCompra ?compra.
+ ?compra s:correspondeAConcierto ?concierto; s:cantidad ?cantidad.
+ FILTER(!BOUND(?buyer) || ?cliente = ?buyer)
+} ORDER BY ?cliente ?compra

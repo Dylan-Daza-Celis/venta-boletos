@@ -1,0 +1,11 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT ?boleto ?tipo ?precio ?disponibles (SUM(COALESCE(?cantidad,0)) AS ?vendidos)
+       (SUM(COALESCE(?cantidad,0)) * ?precio AS ?ingresos)
+       (SUM(COALESCE(?cantidad,0)) + ?disponibles AS ?capacidad)
+WHERE {
+  ?concert s:tieneBoleto ?boleto.
+  ?boleto s:tipo ?tipo; s:precio ?precio; s:disponibles ?disponibles.
+  OPTIONAL { ?compra a s:Compra; s:adquiereBoleto ?boleto; s:cantidad ?cantidad }
+}
+GROUP BY ?boleto ?tipo ?precio ?disponibles
+ORDER BY ?precio ?tipo

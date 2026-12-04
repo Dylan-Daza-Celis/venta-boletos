@@ -1,0 +1,22 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?recurso ?motivo WHERE {
+  { ?recurso a s:Boleto; s:disponibles ?n. FILTER(?n < 0) BIND("Inventario negativo" AS ?motivo) }
+  UNION { ?recurso a s:Compra; s:cantidad ?n. FILTER(?n <= 0) BIND("Cantidad inválida" AS ?motivo) }
+  UNION { ?recurso a s:Compra.
+    FILTER NOT EXISTS { ?recurso s:realizadaPor ?u; s:correspondeAConcierto ?c; s:adquiereBoleto ?b.
+      ?u a s:Usuario. ?c a s:Concierto; s:tieneBoleto ?b. ?b a s:Boleto }
+    BIND("Referencia de compra inválida" AS ?motivo) }
+  UNION { ?recurso a s:Boleto.
+    FILTER NOT EXISTS { ?recurso s:id ?id; s:tipo ?tipo; s:precio ?precio; s:disponibles ?n. FILTER(?precio >= 0 && ?n >= 0) }
+    BIND("Categoría incompleta o precio inválido" AS ?motivo) }
+  UNION { ?recurso a s:Concierto.
+    FILTER NOT EXISTS { ?recurso s:id ?id; s:nombre ?nombre; s:proximamente ?anuncio;
+      s:esInterpretadoPor/s:nombre ?artista; s:seRealizaEn/s:nombre ?recinto; s:tieneBoleto ?boleto }
+    BIND("Concierto incompleto" AS ?motivo) }
+  UNION { ?recurso a s:Concierto; s:proximamente false.
+    FILTER NOT EXISTS { ?recurso s:fecha ?fecha; s:hora ?hora; s:inicio ?inicio }
+    BIND("Evento actual sin fecha u hora" AS ?motivo) }
+  UNION { ?recurso a s:Usuario.
+    FILTER NOT EXISTS { ?recurso s:id ?id; s:username ?username; s:password ?password; s:rol ?rol }
+    BIND("Cuenta privada incompleta" AS ?motivo) }
+}

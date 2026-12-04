@@ -1,0 +1,230 @@
+{
+  "resumen": {
+    "clases": 11,
+    "propiedadesObjeto": 10,
+    "propiedadesDatos": 31,
+    "individuos": 119,
+    "tripletasABox": 1073,
+    "tripletasTBox": 356,
+    "tripletasExplicitas": 1429,
+    "tripletasInferidas": 3952,
+    "tripletasExpandidas": 5381,
+    "inferenciasDominio": 149,
+    "inferenciasAuxiliares": 3803,
+    "razonador": "owlrl 7.1.4 · RDFS_OWLRL_Semantics (OWL 2 RL + RDFS)",
+    "estado": "correcto",
+    "tiempoMs": 4188.598,
+    "individuosAcademicos": 119
+  },
+  "preguntas": [
+    {
+      "id": "pc01",
+      "pregunta": "¿Qué conciertos existen en el sistema?",
+      "conceptos": "Concierto",
+      "propiedades": "nombre",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 13,
+      "filasInferidas": 13,
+      "tiempoMs": 10.046
+    },
+    {
+      "id": "pc02",
+      "pregunta": "¿Qué eventos están relacionados con un artista?",
+      "conceptos": "Evento, Artista",
+      "propiedades": "tieneParticipante, nombre",
+      "razonamiento": true,
+      "esperado": "Resultados del grafo académico; los tipos y relaciones deducidos requieren el cierre OWL-RL.",
+      "filasExplicitas": 0,
+      "filasInferidas": 13,
+      "tiempoMs": 30.443
+    },
+    {
+      "id": "pc03",
+      "pregunta": "¿Qué conciertos se realizan en un recinto?",
+      "conceptos": "Concierto, Recinto",
+      "propiedades": "seRealizaEn, nombre",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 13,
+      "filasInferidas": 13,
+      "tiempoMs": 33.811
+    },
+    {
+      "id": "pc04",
+      "pregunta": "¿Qué conciertos están dentro de un intervalo de fechas?",
+      "conceptos": "Concierto",
+      "propiedades": "fecha",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 13,
+      "filasInferidas": 13,
+      "tiempoMs": 33.996
+    },
+    {
+      "id": "pc05",
+      "pregunta": "¿Qué categorías tienen disponibilidad para comprar?",
+      "conceptos": "Concierto, Boleto",
+      "propiedades": "disponibles, inicio, proximamente",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 9,
+      "filasInferidas": 9,
+      "tiempoMs": 31.258
+    },
+    {
+      "id": "pc06",
+      "pregunta": "¿Qué boletos cumplen un presupuesto máximo?",
+      "conceptos": "Boleto",
+      "propiedades": "precio",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 11,
+      "filasInferidas": 11,
+      "tiempoMs": 25.432
+    },
+    {
+      "id": "pc07",
+      "pregunta": "¿Qué conciertos están anunciados?",
+      "conceptos": "ConciertoAnunciado",
+      "propiedades": "proximamente",
+      "razonamiento": true,
+      "esperado": "Resultados del grafo académico; los tipos y relaciones deducidos requieren el cierre OWL-RL.",
+      "filasExplicitas": 0,
+      "filasInferidas": 2,
+      "tiempoMs": 6.803
+    },
+    {
+      "id": "pc08",
+      "pregunta": "¿Cuántos boletos se han vendido por concierto?",
+      "conceptos": "Concierto, Compra",
+      "propiedades": "cantidad, correspondeAConcierto",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 13,
+      "filasInferidas": 13,
+      "tiempoMs": 45.471
+    },
+    {
+      "id": "pc09",
+      "pregunta": "¿Cuáles son los ingresos por concierto a precios actuales?",
+      "conceptos": "Concierto, Compra, Boleto",
+      "propiedades": "cantidad, precio",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 13,
+      "filasInferidas": 13,
+      "tiempoMs": 75.108
+    },
+    {
+      "id": "pc10",
+      "pregunta": "¿Qué compras ha realizado un cliente anonimizado?",
+      "conceptos": "Usuario, Compra",
+      "propiedades": "realizaCompra",
+      "razonamiento": true,
+      "esperado": "Resultados del grafo académico; los tipos y relaciones deducidos requieren el cierre OWL-RL.",
+      "filasExplicitas": 0,
+      "filasInferidas": 33,
+      "tiempoMs": 28.056
+    },
+    {
+      "id": "pc11",
+      "pregunta": "¿Qué individuos pertenecen a Persona por inferencia?",
+      "conceptos": "Persona, Usuario",
+      "propiedades": "rdf:type",
+      "razonamiento": true,
+      "esperado": "Resultados del grafo académico; los tipos y relaciones deducidos requieren el cierre OWL-RL.",
+      "filasExplicitas": 0,
+      "filasInferidas": 21,
+      "tiempoMs": 8.366
+    },
+    {
+      "id": "pc12",
+      "pregunta": "¿Qué boletos pertenecen a un concierto por la inversa?",
+      "conceptos": "Concierto, Boleto",
+      "propiedades": "perteneceAConcierto",
+      "razonamiento": true,
+      "esperado": "Resultados del grafo académico; los tipos y relaciones deducidos requieren el cierre OWL-RL.",
+      "filasExplicitas": 0,
+      "filasInferidas": 34,
+      "tiempoMs": 14.093
+    },
+    {
+      "id": "pc13",
+      "pregunta": "¿Qué conciertos pertenecen a Evento sin declaración explícita?",
+      "conceptos": "Evento, Concierto",
+      "propiedades": "rdf:type",
+      "razonamiento": true,
+      "esperado": "Resultados del grafo académico; los tipos y relaciones deducidos requieren el cierre OWL-RL.",
+      "filasExplicitas": 0,
+      "filasInferidas": 13,
+      "tiempoMs": 8.695
+    },
+    {
+      "id": "pc14",
+      "pregunta": "¿Cuál es el precio promedio, mínimo y máximo por concierto?",
+      "conceptos": "Concierto, Boleto",
+      "propiedades": "precio, tieneBoleto",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 13,
+      "filasInferidas": 13,
+      "tiempoMs": 32.011
+    },
+    {
+      "id": "pc15",
+      "pregunta": "¿Qué conciertos no tienen compras registradas?",
+      "conceptos": "Concierto, Compra",
+      "propiedades": "correspondeAConcierto",
+      "razonamiento": false,
+      "esperado": "Hechos registrados, con filtros y agregaciones indicados en SPARQL.",
+      "filasExplicitas": 2,
+      "filasInferidas": 2,
+      "tiempoMs": 23.765
+    }
+  ],
+  "demostraciones": [
+    {
+      "id": "pc02",
+      "axiomas": "esInterpretadoPor rdfs:subPropertyOf tieneParticipante; Concierto rdfs:subClassOf Evento",
+      "sinInferencias": 0,
+      "conInferencias": 13,
+      "nuevos": 13
+    },
+    {
+      "id": "pc07",
+      "axiomas": "ConciertoAnunciado owl:equivalentClass (Concierto ∩ proximamente hasValue true)",
+      "sinInferencias": 0,
+      "conInferencias": 2,
+      "nuevos": 2
+    },
+    {
+      "id": "pc10",
+      "axiomas": "realizadaPor owl:inverseOf realizaCompra; Cliente rdfs:subClassOf Usuario",
+      "sinInferencias": 0,
+      "conInferencias": 33,
+      "nuevos": 33
+    },
+    {
+      "id": "pc11",
+      "axiomas": "Cliente/Administrador rdfs:subClassOf Usuario rdfs:subClassOf Persona",
+      "sinInferencias": 0,
+      "conInferencias": 21,
+      "nuevos": 21
+    },
+    {
+      "id": "pc12",
+      "axiomas": "tieneBoleto owl:inverseOf perteneceAConcierto",
+      "sinInferencias": 0,
+      "conInferencias": 34,
+      "nuevos": 34
+    },
+    {
+      "id": "pc13",
+      "axiomas": "Concierto rdfs:subClassOf Evento",
+      "sinInferencias": 0,
+      "conInferencias": 13,
+      "nuevos": 13
+    }
+  ]
+}

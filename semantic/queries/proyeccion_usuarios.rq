@@ -1,0 +1,5 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?user ?class WHERE {
+  VALUES ?class { s:Usuario s:Cliente s:Administrador }
+  ?user a ?class.
+}

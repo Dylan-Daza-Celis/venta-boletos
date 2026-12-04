@@ -1,0 +1,9 @@
+PREFIX s: <http://sonora.local/conciertos#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+CONSTRUCT { ?subject ?predicate ?object }
+WHERE {
+  VALUES ?class { s:Concierto s:Artista s:Recinto s:Boleto }
+  ?subject a ?class; ?predicate ?object.
+  VALUES ?predicate { rdf:type s:id s:nombre s:fecha s:hora s:inicio s:descripcion s:imagen s:proximamente
+    s:esInterpretadoPor s:seRealizaEn s:tieneBoleto s:tipo s:precio s:disponibles }
+}

@@ -1,0 +1,6 @@
+PREFIX s: <http://sonora.local/conciertos#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT DISTINCT ?clase ?superclase WHERE {
+ ?clase rdfs:subClassOf+ ?superclase.
+ FILTER(STRSTARTS(STR(?clase), STR(s:)) && ?clase != ?superclase && isIRI(?superclase))
+} ORDER BY ?clase ?superclase

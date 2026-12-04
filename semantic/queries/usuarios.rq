@@ -1,0 +1,18 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?usuario ?id ?username ?rol ?nombre ?apellidoPaterno ?apellidoMaterno ?diaNacimiento ?mesNacimiento ?anioNacimiento ?genero ?correo ?telefono
+WHERE {
+  ?usuario s:id ?id; s:username ?username; s:rol ?rol.
+  OPTIONAL { ?usuario s:nombre ?nombre }
+  OPTIONAL { ?usuario s:apellidoPaterno ?apellidoPaterno }
+  OPTIONAL { ?usuario s:apellidoMaterno ?apellidoMaterno }
+  OPTIONAL { ?usuario s:diaNacimiento ?diaNacimiento }
+  OPTIONAL { ?usuario s:mesNacimiento ?mesNacimiento }
+  OPTIONAL { ?usuario s:anioNacimiento ?anioNacimiento }
+  OPTIONAL { ?usuario s:genero ?genero }
+  OPTIONAL { ?usuario s:correo ?correo }
+  OPTIONAL { ?usuario s:telefono ?telefono }
+  FILTER(!BOUND(?wantedId) || ?id = ?wantedId)
+  FILTER(!BOUND(?wantedUsername) || ?username = ?wantedUsername)
+  FILTER(!BOUND(?search) || CONTAINS(LCASE(CONCAT(?username, " ", COALESCE(?nombre,""), " ", COALESCE(?apellidoPaterno,""), " ", COALESCE(?apellidoMaterno,""), " ", COALESCE(?correo,""), " ", COALESCE(?telefono,""), " ", ?rol)), LCASE(?search)))
+}
+ORDER BY LCASE(?username) ?id

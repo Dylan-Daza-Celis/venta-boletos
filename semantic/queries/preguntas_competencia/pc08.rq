@@ -1,0 +1,5 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT ?concierto ?nombre (SUM(COALESCE(?cantidad,0)) AS ?vendidos) WHERE {
+ ?concierto a s:Concierto; s:nombre ?nombre.
+ OPTIONAL { ?compra a s:Compra; s:correspondeAConcierto ?concierto; s:cantidad ?cantidad }
+} GROUP BY ?concierto ?nombre ORDER BY DESC(?vendidos)

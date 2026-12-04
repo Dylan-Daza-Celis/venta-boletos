@@ -1,0 +1,23 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?compra ?id ?conciertoId ?usuarioId ?tipoBoleto ?cantidad ?fechaCompra ?conciertoNombre ?artista ?fecha ?hora ?precio ?total ?username ?nombre ?apellidoPaterno ?apellidoMaterno ?correo ?telefono
+WHERE {
+  ?compra a s:Compra; s:id ?id; s:realizadaPor ?user; s:correspondeAConcierto ?concert;
+    s:adquiereBoleto ?ticket; s:cantidad ?cantidad; s:fechaCompra ?fechaCompra.
+  ?user s:id ?usuarioId; s:username ?username.
+  ?concert s:id ?conciertoId; s:nombre ?conciertoNombre; s:esInterpretadoPor/s:nombre ?artista.
+  ?ticket s:tipo ?tipoBoleto; s:precio ?precio.
+  BIND(?precio * ?cantidad AS ?total)
+  OPTIONAL { ?concert s:fecha ?fecha }
+  OPTIONAL { ?concert s:hora ?hora }
+  OPTIONAL { ?user s:nombre ?nombre }
+  OPTIONAL { ?user s:apellidoPaterno ?apellidoPaterno }
+  OPTIONAL { ?user s:apellidoMaterno ?apellidoMaterno }
+  OPTIONAL { ?user s:correo ?correo }
+  OPTIONAL { ?user s:telefono ?telefono }
+  FILTER(!BOUND(?wantedId) || ?id = ?wantedId)
+  FILTER(!BOUND(?buyerId) || ?usuarioId = ?buyerId)
+  FILTER(!BOUND(?concertId) || ?conciertoId = ?concertId)
+  FILTER(!BOUND(?dateFrom) || ?fechaCompra >= ?dateFrom)
+  FILTER(!BOUND(?dateTo) || ?fechaCompra <= ?dateTo)
+}
+ORDER BY DESC(?fechaCompra) ?id

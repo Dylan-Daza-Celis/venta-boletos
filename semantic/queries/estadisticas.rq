@@ -1,0 +1,9 @@
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+SELECT (COUNT(DISTINCT ?class) AS ?clases) (COUNT(DISTINCT ?object) AS ?propiedadesObjeto)
+ (COUNT(DISTINCT ?data) AS ?propiedadesDatos) (COUNT(DISTINCT ?individual) AS ?individuos)
+WHERE {
+ { ?class a owl:Class. FILTER(isIRI(?class)) }
+ UNION { ?object a owl:ObjectProperty }
+ UNION { ?data a owl:DatatypeProperty }
+ UNION { ?individual a owl:NamedIndividual }
+}

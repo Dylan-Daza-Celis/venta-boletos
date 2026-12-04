@@ -1,0 +1,6 @@
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?clase ?propiedad ?valor WHERE {
+ ?clase owl:equivalentClass/owl:intersectionOf/rdf:rest*/rdf:first ?restriction.
+ ?restriction a owl:Restriction; owl:onProperty ?propiedad; owl:hasValue ?valor.
+}

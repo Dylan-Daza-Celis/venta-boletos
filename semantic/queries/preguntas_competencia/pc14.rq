@@ -1,0 +1,4 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT ?concierto ?nombre (AVG(?precio) AS ?promedio) (MIN(?precio) AS ?minimo) (MAX(?precio) AS ?maximo) WHERE {
+ ?concierto a s:Concierto; s:nombre ?nombre; s:tieneBoleto/s:precio ?precio.
+} GROUP BY ?concierto ?nombre ORDER BY ?nombre

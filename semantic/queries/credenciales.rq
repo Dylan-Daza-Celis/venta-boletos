@@ -1,0 +1,6 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT ?id ?username ?password ?rol
+WHERE { ?user s:id ?id; s:username ?username; s:password ?password; s:rol ?rol.
+  FILTER(!BOUND(?wantedId) || ?id = ?wantedId)
+  FILTER(!BOUND(?wantedUsername) || ?username = ?wantedUsername)
+}

@@ -1,0 +1,5 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?concierto ?nombre ?recinto WHERE {
+ ?concierto a s:Concierto; s:nombre ?nombre; s:seRealizaEn/s:nombre ?recinto.
+ FILTER(!BOUND(?venue) || CONTAINS(LCASE(?recinto), LCASE(?venue)))
+} ORDER BY ?nombre

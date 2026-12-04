@@ -1,0 +1,5 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?evento ?nombre ?artista WHERE {
+ ?evento a s:Evento; s:nombre ?nombre; s:tieneParticipante/s:nombre ?artista.
+ FILTER(!BOUND(?artist) || CONTAINS(LCASE(?artista), LCASE(?artist)))
+} ORDER BY ?nombre

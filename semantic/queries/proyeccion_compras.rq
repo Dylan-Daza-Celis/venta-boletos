@@ -1,0 +1,5 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT ?purchase ?user ?concert ?ticket ?quantity WHERE {
+  ?purchase a s:Compra; s:realizadaPor ?user; s:correspondeAConcierto ?concert;
+    s:adquiereBoleto ?ticket; s:cantidad ?quantity.
+}

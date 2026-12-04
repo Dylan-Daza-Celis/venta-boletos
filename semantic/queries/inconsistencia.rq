@@ -1,0 +1,6 @@
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+ASK {
+  { ?subject a owl:Nothing }
+  UNION { ?left owl:disjointWith ?right. ?subject a ?left, ?right }
+  UNION { ?subject a <http://www.daml.org/2002/03/agents/agent-ont#ErrorMessage> }
+}

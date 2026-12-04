@@ -1,0 +1,2 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?evento ?nombre WHERE { ?evento a s:Evento; s:nombre ?nombre } ORDER BY ?nombre

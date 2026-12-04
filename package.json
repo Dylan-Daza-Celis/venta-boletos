@@ -1,15 +1,24 @@
 {
-  "name": "cine-crud-xml",
-  "version": "1.0.0",
+  "name": "sonora-web-semantica",
+  "version": "2.0.0",
   "private": true,
-  "description": "CRUD local de peliculas, usuarios y compras de boletos.",
+  "description": "Venta de boletos con RDF, OWL 2 RL, RDFS y SPARQL.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "start": "node scripts/start.js",
+    "dev": "node scripts/start.js",
+    "setup": "node scripts/setup.js",
+    "migrate": "node scripts/python.js scripts/migrate_xml_to_rdf.py",
+    "init:demo": "node scripts/python.js scripts/init_data.py --demo",
+    "init:admin": "node scripts/python.js scripts/init_data.py --admin",
+    "ontology": "node scripts/python.js scripts/build_ontology.py",
+    "test": "node scripts/python.js -m pytest -q",
+    "test:integration": "node scripts/python.js -m pytest -q tests/test_api.py"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "fast-xml-parser": "^4.5.1"
+    "express": "4.22.3"
+  },
+  "engines": {
+    "node": ">=18.17"
   }
 }

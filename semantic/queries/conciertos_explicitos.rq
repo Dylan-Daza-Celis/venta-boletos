@@ -1,0 +1,34 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT DISTINCT ?concierto ?id ?nombre ?artista ?lugar ?fecha ?hora ?descripcion ?imagen ?proximamente ?inicio ?estado ?precioMin
+WHERE {
+  ?concierto a s:Concierto; s:id ?id; s:nombre ?nombre;
+      s:esInterpretadoPor/s:nombre ?artista; s:seRealizaEn/s:nombre ?lugar;
+      s:proximamente ?proximamente.
+  OPTIONAL { ?concierto s:fecha ?fecha }
+  OPTIONAL { ?concierto s:hora ?hora }
+  OPTIONAL { ?concierto s:inicio ?inicio }
+  OPTIONAL { ?concierto s:descripcion ?descripcion }
+  OPTIONAL { ?concierto s:imagen ?imagen }
+  OPTIONAL { SELECT ?concierto (MIN(?p) AS ?precioMin) WHERE { ?concierto s:tieneBoleto/s:precio ?p } GROUP BY ?concierto }
+  BIND(IF(?proximamente, "anunciados", IF(?inicio <= ?now, "terminados", "actuales")) AS ?estado)
+  FILTER(!BOUND(?wantedId) || ?id = ?wantedId)
+  FILTER(!BOUND(?search) || CONTAINS(LCASE(CONCAT(?nombre, " ", ?artista, " ", ?lugar)), LCASE(?search)))
+  FILTER(!BOUND(?name) || CONTAINS(LCASE(?nombre), LCASE(?name)))
+  FILTER(!BOUND(?artist) || CONTAINS(LCASE(?artista), LCASE(?artist)))
+  FILTER(!BOUND(?venue) || CONTAINS(LCASE(?lugar), LCASE(?venue)))
+  FILTER(!BOUND(?dateFrom) || ?fecha >= ?dateFrom)
+  FILTER(!BOUND(?dateTo) || ?fecha <= ?dateTo)
+  FILTER(!BOUND(?state) || ?state = "todos" ||
+    (?state = "anunciados" && ?proximamente) ||
+    (?state = "actuales" && !?proximamente && ?inicio > ?now) ||
+    (?state = "terminados" && !?proximamente && ?inicio <= ?now) ||
+    (?state = "reportables" && !?proximamente))
+  FILTER((!BOUND(?minPrice) && !BOUND(?maxPrice) && !BOUND(?available)) || EXISTS {
+    ?concierto s:tieneBoleto ?ticket.
+    ?ticket s:precio ?price; s:disponibles ?remaining.
+    FILTER((!BOUND(?minPrice) || ?price >= ?minPrice) && (!BOUND(?maxPrice) || ?price <= ?maxPrice))
+    FILTER(!BOUND(?available) || (?available && ?remaining > 0) || (!?available && ?remaining = 0))
+  })
+}
+ORDER BY (IF(?sort = "precio", ?precioMin, 0)) (IF(?sort = "precio_desc", -?precioMin, 0))
+         (IF(?sort = "fecha", STR(?fecha), "")) LCASE(?nombre) ?id

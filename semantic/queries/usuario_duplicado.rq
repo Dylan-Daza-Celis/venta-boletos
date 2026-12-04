@@ -1,0 +1,6 @@
+PREFIX s: <http://sonora.local/conciertos#>
+ASK { ?u s:rol ?role; s:id ?id; s:username ?name.
+  OPTIONAL { ?u s:correo ?email }
+  FILTER(!BOUND(?excluded) || ?id != ?excluded)
+  FILTER(?name = ?username || (BOUND(?correo) && LCASE(?email) = LCASE(?correo)))
+}

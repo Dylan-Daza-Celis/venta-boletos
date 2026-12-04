@@ -1,0 +1,2 @@
+PREFIX s: <http://sonora.local/conciertos#>
+ASK { ?user s:rol "admin" }

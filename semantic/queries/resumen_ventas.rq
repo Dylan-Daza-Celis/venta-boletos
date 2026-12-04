@@ -1,0 +1,5 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT (SUM(COALESCE(?quantity,0)) AS ?totalVentas) (SUM(COALESCE(?quantity,0)*?price) AS ?ingresos)
+WHERE { ?concert s:tieneBoleto ?ticket. ?ticket s:precio ?price.
+  OPTIONAL { ?p a s:Compra; s:adquiereBoleto ?ticket; s:cantidad ?quantity }
+}

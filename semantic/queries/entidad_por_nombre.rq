@@ -1,0 +1,5 @@
+PREFIX s: <http://sonora.local/conciertos#>
+SELECT ?subject WHERE {
+ ?subject a ?resourceClass; s:nombre ?name.
+ FILTER(LCASE(STR(?name)) = LCASE(STR(?wantedName)))
+} ORDER BY STR(?subject) LIMIT 1
