@@ -48,6 +48,8 @@ npm run test:integration
 npm run ontology
 ```
 
+`npm run ontology` lee `semantic/sonora.owl` sin sobrescribirlo y genera `semantic/conciertos.rdf` con el esquema completo y ejemplos sintéticos. Tanto ese documento como el recurso RDF autorizado utilizan las ocho secciones RDF/XML y comprueban su equivalencia semántica con RDFLib. El archivo académico no se carga como almacenamiento de Sonora.
+
 Las pruebas modifican únicamente bases temporales. Una comprobación histórica compara el respaldo privado del XML con el RDF sin escribir la base activa. La prueba de independencia copia el código y los datos a un entorno aislado, retira el XML y reinicia ambos servicios después de cada escritura. La evaluación ontológica permanece exclusivamente en pruebas y herramientas CLI.
 
 La prueba de navegador es opcional en un clon limpio. Para ejecutarla con Chrome o Edge instalado:
@@ -58,6 +60,8 @@ npm test -- tests/test_browser.py
 ```
 
 La validación definitiva de independencia del XML se registra en [Implementación 04](docs/implementacion-04.md). La [Implementación 03](docs/implementacion-03.md) documenta la integración nativa y la comparación visual. Las evidencias de la iteración 02 se conservan como antecedentes históricos.
+
+La [Implementación 05](docs/implementacion-05.md) documenta la organización RDF/XML, los conteos y la validación de la entrega académica y del recurso público actualizado.
 
 Para regenerar evidencias académicas fuera de la interfaz, detén la aplicación y ejecuta:
 
@@ -81,7 +85,7 @@ flowchart LR
 - `server.js`, `src/app.js`: rutas REST existentes, sesiones y gestión de imágenes.
 - `src/semantic-client.js`: cliente del servicio interno autenticado.
 - `semantic/sonora.owl`: modelo canónico RDF/XML, compatible sintácticamente con Protégé.
-- `semantic/conciertos.rdf`: exportación del mismo modelo, con declaraciones formales RDFS.
+- `semantic/conciertos.rdf`: entrega RDF/XML con la ontología completa y diez individuos sintéticos; generada desde el esquema canónico y recursos de evaluación.
 - `semantic/service/`: persistencia RDF, transacciones, razonador automático, validación y consultas operativas.
 - `semantic/evaluation/`: recursos académicos exclusivos para desarrolladores, CLI y pruebas; no se importan en el servicio web.
 - `semantic/queries/`: consultas operativas y preguntas de competencia en archivos `.rq`.

@@ -1,12 +1,20 @@
 from rdflib import Graph, RDF, RDFS, OWL
 from rdflib.compare import isomorphic
 from semantic.service.vocabulary import ROOT, S
+from scripts.build_ontology import academic_model
 
 
-def test_owl_rdf_syntax_and_synchronization():
+def test_owl_rdf_syntax_and_complete_academic_document():
     owl = Graph().parse(ROOT / "semantic" / "sonora.owl", format="xml")
     rdfs = Graph().parse(ROOT / "semantic" / "conciertos.rdf", format="xml")
-    assert isomorphic(owl, rdfs)
+    assert isomorphic(academic_model(), rdfs)
+    # No se compara solo un subconjunto: también se preservan los nodos anónimos OWL.
+    instances = set(rdfs.subjects(RDF.type, OWL.NamedIndividual))
+    schema = Graph()
+    for triple in rdfs:
+        if triple[0] not in instances:
+            schema.add(triple)
+    assert isomorphic(owl, schema)
     assert (S.OntologiaSonora, RDF.type, OWL.Ontology) in owl
     assert len(set(owl.subjects(RDF.type, OWL.Class))) == 12  # 11 nombradas y la intersección anónima
     assert (S.Concierto, RDFS.subClassOf, S.Evento) in owl

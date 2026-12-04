@@ -8,7 +8,7 @@ Antes, Express leía `database.xml`, reconstruía colecciones JavaScript y aplic
 
 ## Componentes y consistencia
 
-La TBox es `semantic/sonora.owl`. `scripts/build_ontology.py` produce tanto este archivo como `semantic/conciertos.rdf` desde un único modelo; una prueba comprueba isomorfismo RDF entre ambos. La ABox privada es `data/knowledge.ttl`. La unión es el grafo explícito operativo. El cierre y la diferencia del cierre se mantienen separados en memoria.
+La TBox canónica es `semantic/sonora.owl`. `scripts/build_ontology.py` la lee y genera `semantic/conciertos.rdf` con ejemplos sintéticos de `semantic/evaluation/academic_data.py`, sin sobrescribir el esquema ni acceder a la base activa. Las pruebas verifican isomorfismo entre el RDF completo y la unión de esa TBox con los individuos académicos. La ABox privada es `data/knowledge.ttl`. La unión de la TBox y esta ABox es el grafo explícito operativo. El cierre y la diferencia del cierre se mantienen separados en memoria.
 
 `GraphStore.transact` mantiene un RLock durante la construcción de una copia candidata, la operación, la comprobación de integridad, un cierre OWL/RDFS y la escritura `fsync` + `os.replace`. El snapshot se publica en una sola asignación después del reemplazo. Un fallo deja intacto el estado anterior. El bloqueo de archivo del sistema operativo impide iniciar un segundo proceso escritor; no depende de borrar archivos de bloqueo después de un fallo. Las proyecciones y el segundo cierre de evaluación ya no forman parte del arranque ni de las transacciones.
 
@@ -29,6 +29,8 @@ En el frontend, los antiguos filtros de dominio `find/filter/reduce` se sustituy
 El servicio se inicia en loopback, con un solo trabajador y un token interno de al menos 24 caracteres. Su health check también exige el token. Los identificadores de actor solo los transmite Express tras validar una sesión. El repositorio verifica el rol explícito al ejecutar cada operación. Las sesiones vuelven a leer credenciales explícitas en cada petición para reflejar eliminaciones y cambios de rol.
 
 El recurso RDF original, restringido al administrador, usa una lista positiva. Incluye la TBox canónica y hechos públicos de conciertos, artistas, recintos y categorías; no incluye valores privados de cuentas ni compras. La TBox puede describir propiedades privadas sin exportar valores.
+
+`semantic/service/rdf_document.py` organiza tanto el RDF académico como el recurso autorizado en ocho secciones comentadas: namespaces, ontología, clases, jerarquías, propiedades de objeto, propiedades de datos, axiomas y restricciones, e instancias por clase. Conserva los tipos explícitos y las referencias a nodos anónimos. Cada serialización se vuelve a cargar con RDFLib y se verifica con `rdflib.compare.isomorphic`; no se exporta el cierre inferido ni se altera la persistencia. El documento estático es exclusivamente un artefacto de entrega.
 
 Se eliminaron la consola, el explorador y todos los endpoints académicos de Express y FastAPI. Los recursos de evaluación permanecen en `semantic/evaluation/`, `tests/` y `docs/`, accesibles únicamente desde herramientas de desarrollo. Sus proyecciones anónimas y sus comparaciones no se construyen durante la operación normal.
 

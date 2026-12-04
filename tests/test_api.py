@@ -8,7 +8,9 @@ from pathlib import Path
 
 import httpx
 import pytest
-from rdflib import Graph
+from rdflib import Graph, Literal, XSD
+from rdflib.compare import isomorphic
+from semantic.service.public_model import public_data
 from semantic.service.vocabulary import ROOT, S
 from .conftest import fixture_graph, TEST_PASSWORD, user_data
 
@@ -95,6 +97,10 @@ def test_full_original_rest_auth_crud_inventory_catalog_and_rdf(running_app):
     rdf = client.get("/semantic/conciertos.rdf")
     assert rdf.status_code == 200
     graph = Graph().parse(data=rdf.text, format="xml")
+    expected = Graph().parse(ROOT / "semantic/sonora.owl", format="xml")
+    expected += public_data(Graph().parse(private_file, format="turtle"))
+    assert isomorphic(expected, graph)
+    assert '<!-- 8. Instancias agrupadas por clase -->' in rdf.text
     assert (S.concierto_demo, None, None) in graph
     assert not list(graph.triples((None, S.password, None)))
     assert "@example.invalid" not in rdf.text and "usuario_cliente" not in rdf.text
@@ -111,6 +117,8 @@ def test_full_original_rest_auth_crud_inventory_catalog_and_rdf(running_app):
     cid = concert["id"]
     concert["nombre"] = "Concierto editado"
     assert client.put("/api/conciertos/" + cid, json=concert).status_code == 200
+    updated_rdf = Graph().parse(data=client.get("/semantic/conciertos.rdf").text, format="xml")
+    assert (S["concierto_" + cid], S.nombre, Literal("Concierto editado", datatype=XSD.string)) in updated_rdf
     profile = user_data("registrado")
     profile.update(password=TEST_PASSWORD, confirmPassword=TEST_PASSWORD, rol="admin")
     assert client.post("/api/auth/register", json=profile).status_code == 201

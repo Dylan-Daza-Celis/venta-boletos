@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request, Depends
 from fastapi.responses import JSONResponse, Response
 from .graph_store import GraphStore
 from .repository import Repository, require_actor
-from .public_model import rdf_model
+from .public_model import rdf_document
 from .validation import DomainError
 
 
@@ -133,7 +133,7 @@ def create_app(provided_store=None, token=None):
 
     @app.get("/model/rdf", dependencies=[Depends(internal), Depends(admin)])
     def model():
-        return Response(rdf_model(app.state.store).serialize(format="xml"), media_type="application/rdf+xml")
+        return Response(rdf_document(app.state.store), media_type="application/rdf+xml")
 
     return app
 

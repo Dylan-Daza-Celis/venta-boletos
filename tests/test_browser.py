@@ -2,6 +2,7 @@ import os
 import shutil
 from pathlib import Path
 import pytest
+from rdflib import Graph
 from semantic.service.vocabulary import ROOT
 from .conftest import TEST_PASSWORD
 from .test_api import running_app
@@ -41,6 +42,15 @@ def test_original_browser_catalog_search_admin_editor_and_purchase_flow(running_
         playwright.expect(page.locator('.concert-card')).to_have_count(1)
         assert any('/api/conciertos?' in url and 'q=Noches' in url for url in requests)
         assert page.locator('#semantic-search, #search-title, a[href*="semantica"]').count() == 0
+        with page.context.expect_event('response', predicate=lambda response: response.url.endswith('/semantic/conciertos.rdf')) as rdf_response:
+            page.get_by_role('link', name='Relaciones RDF', exact=True).click()
+        assert rdf_response.value.status == 200
+        exported = page.request.get(base_url + 'semantic/conciertos.rdf')
+        assert exported.status == 200
+        assert len(Graph().parse(data=exported.text(), format='xml')) > 356
+        for popup in page.context.pages:
+            if popup != page:
+                popup.close()
         page.locator('#user-search').fill('otro')
         playwright.expect(page.locator('#users-table')).to_contain_text('otro')
         playwright.expect(page.locator('#users-table tbody tr')).to_have_count(1)
